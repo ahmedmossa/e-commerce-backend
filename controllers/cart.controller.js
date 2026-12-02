@@ -1,3 +1,12 @@
+/**
+ * ============================================================================
+ * File: controllers/cart.controller.js
+ * Track: Track 06 - Cart
+ * Owner: Rahma Shoaib
+ * Description: Handles cart operations including adding, updating, removing
+ *              items, applying coupons, and managing product stock.
+ * ============================================================================
+ */
 import mongoose from "mongoose";
 import Cart from "../models/Cart.model.js";
 import Product from "../models/Product.model.js";
