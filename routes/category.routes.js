@@ -17,6 +17,8 @@ const router = Router();
 // Create Category
 router.post(
   "/",
+  protect,
+allowedTo("admin"),
   upload.single("image"),
   validateImageContent,
   createCategory
@@ -31,12 +33,18 @@ router.get("/:id", getCategoryById);
 // Update Category
 router.patch(
   "/:id",
+  protect,
+allowedTo("admin"),
   upload.single("image"),
   validateImageContent,
   updateCategory
 );
 
 // Delete Category
-router.delete("/:id", deleteCategory);
+router.delete(
+  "/:id", 
+  protect,
+allowedTo("admin"),
+deleteCategory);
 
 export default router;
