@@ -11,15 +11,15 @@
 Comprehensive integration, validation, and security tests were executed across the complete user account lifecycle and session management workflows in three sequential phases:
 
 1. **Phase 1 — Account Registration & Email Verification (`Register & Verify OTP`):**
-   * `POST /auth/auth/register/send-otp`
-   * `POST /auth/auth/verify-otp`
+   - `POST /auth/auth/register/send-otp`
+   - `POST /auth/auth/verify-otp`
 2. **Phase 2 — Password Recovery & Reset (`Forgot Password & Reset OTP`):**
-   * `POST /auth/auth/forgotpassword/send-otp`
-   * `POST /auth/auth/forgotpassword/verify-otp`
+   - `POST /auth/auth/forgotpassword/send-otp`
+   - `POST /auth/auth/forgotpassword/verify-otp`
 3. **Phase 3 — Login, Session Validation & Termination (`Login, Session & Logout`):**
-   * `POST /auth/auth/login`
-   * `GET /auth/auth/me`
-   * `DELETE /auth/auth/logout`
+   - `POST /auth/auth/login`
+   - `GET /auth/auth/me`
+   - `DELETE /auth/auth/logout`
 
 ---
 
@@ -65,20 +65,20 @@ Comprehensive integration, validation, and security tests were executed across t
 ## ⚠️ 3. Defects & Technical Observations
 
 1. **Port Conflict & Unhandled Shutdown Exception (`EADDRINUSE` / `ERR_SERVER_NOT_RUNNING`):**
-   * Starting the server while an existing `node.exe` process occupies port `5000` triggers an `EADDRINUSE` error followed by an unhandled `ERR_SERVER_NOT_RUNNING` exception when `server.close()` is invoked on an unstarted server instance.
+   - Starting the server while an existing `node.exe` process occupies port `5000` triggers an `EADDRINUSE` error followed by an unhandled `ERR_SERVER_NOT_RUNNING` exception when `server.close()` is invoked on an unstarted server instance.
 2. **Short OTP Expiration Window (5 Minutes) & Pending Record Cleanup:**
-   * Exceeding the 5-minute TTL purges the pending registration record and requires restarting registration (`"No pending registration found or it expired. Please register again."`).
+   - Exceeding the 5-minute TTL purges the pending registration record and requires restarting registration (`"No pending registration found or it expired. Please register again."`).
 3. **Server Resilience Against Invalid JSON & Unsupported HTTP Methods:**
-   * Negative edge cases (such as `DELETE /auth/auth/login` or malformed JSON syntax) were cleanly handled with structured `ApiError` responses (`404` and `400`) without crashing the server.
+   - Negative edge cases (such as `DELETE /auth/auth/login` or malformed JSON syntax) were cleanly handled with structured `ApiError` responses (`404` and `400`) without crashing the server.
 
 ---
 
 ## ✅ 4. Key Proven Findings
 
-* **Strict Input Validation (`Joi Validation`):** Blocked weak passwords (< 8 chars), enforced the 6-digit numeric OTP regex (`^[0-9]{6}$`), and prevented duplicate email registrations (`409 Conflict`).
-* **Email Privacy Protection (`Anti-Enumeration`):** Verified that `forgotpassword/send-otp` returns a uniform `200 OK` message without revealing whether an email exists in the database.
-* **Complete End-to-End Lifecycle Continuity:** Verified account creation and OTP verification (`649516`), password reset (`624925`), login with the new password (`ResetPassword123!`), and successful session termination (`200 OK - "Success LogOut"`).
-* **Protected Route Enforcement (`Auth Middleware`):** Confirmed that unauthenticated or invalidly authenticated requests are consistently rejected with `401 Unauthorized`.
+- **Strict Input Validation (`Joi Validation`):** Blocked weak passwords (< 8 chars), enforced the 6-digit numeric OTP regex (`^[0-9]{6}$`), and prevented duplicate email registrations (`409 Conflict`).
+- **Email Privacy Protection (`Anti-Enumeration`):** Verified that `forgotpassword/send-otp` returns a uniform `200 OK` message without revealing whether an email exists in the database.
+- **Complete End-to-End Lifecycle Continuity:** Verified account creation and OTP verification (`649516`), password reset (`624925`), login with the new password (`ResetPassword123!`), and successful session termination (`200 OK - "Success LogOut"`).
+- **Protected Route Enforcement (`Auth Middleware`):** Confirmed that unauthenticated or invalidly authenticated requests are consistently rejected with `401 Unauthorized`.
 
 ---
 
@@ -91,42 +91,15 @@ Comprehensive integration, validation, and security tests were executed across t
 
 ---
 
-## 📎 6. Evidence & Artifacts
+## 📎 6. Evidence & Artifacts Links
 
-* **Postman Screenshots:** Documenting HTTP status codes (`200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `404 Not Found`, `409 Conflict`) and exact response payloads across all test cases, including `"Success LogOut"`.
-* **Server Terminal Logs (`VS Code Terminal`):** Capturing `MongoDB Connected: 127.0.0.1`, response latencies in milliseconds, and `[DEV MOCK EMAIL]` logs (`649516` and `624925`).
-* **Bilingual QA Markdown Reports (`.md`):** Stored under `docs/QA-Documentation/` and ready for review and merge.
+- **Postman Screenshots:** Documenting HTTP status codes (`200 OK`, `201 Created`, `400 Bad Request`, `401 Unauthorized`, `404 Not Found`, `409 Conflict`) and exact response payloads across all test cases, including `"Success LogOut"`.
+- **Server Terminal Logs (`VS Code Terminal`):** Capturing `MongoDB Connected: 127.0.0.1`, response latencies in milliseconds, and `[DEV MOCK EMAIL]` logs (`649516` and `624925`).
+- **Bilingual QA Markdown Reports (`.md`):** Stored under `docs/QA-Documentation/` and ready for review and merge.
 
----
-## 📎 Evidence & Artifacts Links Table
+### Evidence & Artifacts Links Table (Login & Logout)
 
 | # | File Name | Evidence Description | Repository Link |
 | :--- | :--- | :--- | :--- |
 | 1 | `01-auth-login-200-ok.png` | Login request with user email and new password returning a `200 OK` response with a newly issued token | [01-auth-login-200-ok.png](./screenshots/01-auth-login-200-ok.png) |
-| 2 | `02-terminal-server-start-and-login-200.jpg` | Navigating to the project folder, starting the server, confirming local database connection, and logging a `200` login request | [02-terminal-server-start-and-login-200.jpg](./screenshots/02-terminal-server-start-and-login-200.jpg) |
-| 3 | `03-auth-login-delete-404-not-found.png` | Sending a `DELETE` request to the login route with user credentials and receiving a `404 Not Found` error response | [03-auth-login-delete-404-not-found.png](./screenshots/03-auth-login-delete-404-not-found.png) |
-| 4 | `04-terminal-login-200-and-delete-404.jpg` | Server running on the documentation branch with database connection and logging login `200` followed by rejected `DELETE` `404` | [04-terminal-login-200-and-delete-404.jpg](./screenshots/04-terminal-login-200-and-delete-404.jpg) |
-| 5 | `05-auth-logout-200-ok.png` | Sending a `DELETE` logout request with a bearer token and receiving a `200 OK` response confirming logout | [05-auth-logout-200-ok.png](./screenshots/05-auth-logout-200-ok.png) |
-| 6 | `06-terminal-login-delete-and-logout-200.jpg` | Server running on the documentation branch logging three sequential requests: login `200`, rejected `DELETE` `404`, and logout `200` | [06-terminal-login-delete-and-logout-200.jpg](./screenshots/06-terminal-login-delete-and-logout-200.jpg) |
-
-* **Tools, Project & Track:** `Postman`, `VS Code`, `MongoDB`, `e-commerce-backend-track11`, `Track 11`
-
----------------------------
-## 📎 روابط لقطات الإثبات (GET /auth/auth/me)
-
-* [vscode-terminal-server-startup-and-404-log.png](./screenshots/vscode-terminal-server-startup-and-404-log.png)
-* [GET-auth-login-404-error.png](./screenshots/GET-auth-login-404-error.png)
-* [POST-auth-login-200-ok-new-token.png](./screenshots/POST-auth-login-200-ok-new-token.png)
-* [POST-auth-login-vscode-terminal-annotated-ar.jpg](./screenshots/POST-auth-login-vscode-terminal-annotated-ar.jpg)
-* [POST-auth-login-vscode-terminal-annotated-bilingual.jpg](./screenshots/POST-auth-login-vscode-terminal-annotated-bilingual.jpg)
-* [TC-ME-01-GET-auth-me-401-annotated-bilingual.jpg](./screenshots/TC-ME-01-GET-auth-me-401-annotated-bilingual.jpg)
-* [TC-ME-01-GET-auth-me-401-unauthorized.png](./screenshots/TC-ME-01-GET-auth-me-401-unauthorized.png)
-* [TC-ME-02-GET-auth-me-200-ok.png](./screenshots/TC-ME-02-GET-auth-me-200-ok.png)
-* [TC-ME-02-GET-auth-me-401-require-auth.png](./screenshots/TC-ME-02-GET-auth-me-401-require-auth.png)
-* [TC-ME-02-vscode-terminal-200-ok-log.png](./screenshots/TC-ME-02-vscode-terminal-200-ok-log.png)
-
-
-<p align="center">
-  <strong>✨ إعداد: أماني عرفة | By: Amany Arafa ✨</strong><br>
-  <em>مهندسة ضمان الجودة واختبار التكامل — QA &amp; Integration Testing (Track 11)</em>
-</p>
+| 2 | `02-terminal-server-start-and-login-200.jpg` | Navigating to the project folder, starting the server, confirming local database connection, and logging a `200` login request | [02-terminal-server-start-and
