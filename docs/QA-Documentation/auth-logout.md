@@ -112,6 +112,20 @@ Comprehensive integration, validation, and security tests were executed across t
 * **Tools, Project & Track:** `Postman`, `VS Code`, `MongoDB`, `e-commerce-backend-track11`, `Track 11`
 
 ---------------------------
+## 📎 روابط لقطات الإثبات (GET /auth/auth/me)
+
+* [vscode-terminal-server-startup-and-404-log.png](./screenshots/vscode-terminal-server-startup-and-404-log.png)
+* [GET-auth-login-404-error.png](./screenshots/GET-auth-login-404-error.png)
+* [POST-auth-login-200-ok-new-token.png](./screenshots/POST-auth-login-200-ok-new-token.png)
+* [POST-auth-login-vscode-terminal-annotated-ar.jpg](./screenshots/POST-auth-login-vscode-terminal-annotated-ar.jpg)
+* [POST-auth-login-vscode-terminal-annotated-bilingual.jpg](./screenshots/POST-auth-login-vscode-terminal-annotated-bilingual.jpg)
+* [TC-ME-01-GET-auth-me-401-annotated-bilingual.jpg](./screenshots/TC-ME-01-GET-auth-me-401-annotated-bilingual.jpg)
+* [TC-ME-01-GET-auth-me-401-unauthorized.png](./screenshots/TC-ME-01-GET-auth-me-401-unauthorized.png)
+* [TC-ME-02-GET-auth-me-200-ok.png](./screenshots/TC-ME-02-GET-auth-me-200-ok.png)
+* [TC-ME-02-GET-auth-me-401-require-auth.png](./screenshots/TC-ME-02-GET-auth-me-401-require-auth.png)
+* [TC-ME-02-vscode-terminal-200-ok-log.png](./screenshots/TC-ME-02-vscode-terminal-200-ok-log.png)
+
+
 <p align="center">
   <strong>✨ إعداد: أماني عرفة | By: Amany Arafa ✨</strong><br>
   <em>مهندسة ضمان الجودة واختبار التكامل — QA &amp; Integration Testing (Track 11)</em>
