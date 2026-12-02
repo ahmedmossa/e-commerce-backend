@@ -6,14 +6,17 @@ import SubCategory from "../models/subCategory.model.js";
 
 
 export const createCategory = async (req, res) => {
+  let uploadedImage;
+
   try {
     // 1. Get data from request body
     const { name, description } = req.body;
-if (typeof name !== "string" || !name.trim()) {
-return res.status(400).json({
-message: "Category name is required",
-});
-}
+
+    if (typeof name !== "string" || !name.trim()) {
+      return res.status(400).json({
+        message: "Category name is required",
+      });
+    }
 
     // 2. Check if image exists
     if (!req.file) {
@@ -23,25 +26,26 @@ message: "Category name is required",
     }
 
     // 3. Upload image to Cloudinary
-    
-const image = await uploadToCloudinary(
-req.file.buffer,
-"categories"
-);
-if (!image?.url || !image?.public_id) {
-return res.status(500).json({
-message: "Image upload failed",
-});
-}
-const category = await Category.create({
-name,
-description,
-image: {
-url: image.url,
-public_id: image.public_id,
-},
-});
+    uploadedImage = await uploadToCloudinary(
+      req.file.buffer,
+      "categories"
+    );
 
+    if (!uploadedImage?.url || !uploadedImage?.public_id) {
+      return res.status(500).json({
+        message: "Image upload failed",
+      });
+    }
+
+    // 4. Create category in MongoDB
+    const category = await Category.create({
+      name,
+      description,
+      image: {
+        url: uploadedImage.url,
+        public_id: uploadedImage.public_id,
+      },
+    });
 
     // 5. Send response
     return res.status(201).json({
@@ -50,12 +54,33 @@ public_id: image.public_id,
     });
 
   } catch (error) {
+
+    // 6. Clean up uploaded image if category creation fails
+    if (uploadedImage?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(
+          uploadedImage.public_id
+        );
+      } catch (cleanupError) {
+        console.error(
+          "Failed to clean up uploaded image:",
+          cleanupError
+        );
+      }
+    }
+
+    if (error.code === 11000) {
+      return res.status(409).json({
+        message: "Category name already exists",
+      });
+    }
+
     return res.status(500).json({
       message: "Failed to create category",
-      error: error.message,
     });
   }
 };
+//////////
 export const getAllCategories = async (req, res) => {
   try {
     const categories = await Category.find();
@@ -64,7 +89,8 @@ export const getAllCategories = async (req, res) => {
       message: "Categories fetched successfully",
       categories,
     });
-  } catch (error) {
+  }
+   catch (error) {
     return res.status(500).json({
       message: "Failed to fetch categories",
       error: error.message,

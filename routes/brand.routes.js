@@ -17,6 +17,8 @@ const router = Router();
 // Create Brand
 router.post(
   "/",
+  protect,
+allowedTo("admin"),
   upload.single("image"),
   validateImageContent,
   createBrand
@@ -31,12 +33,18 @@ router.get("/:id", getBrandById);
 // Update Brand
 router.patch(
   "/:id",
+  protect,
+allowedTo("admin"),
   upload.single("image"),
   validateImageContent,
   updateBrand
 );
 
 // Delete Brand
-router.delete("/:id", deleteBrand);
+router.delete(
+  "/:id",
+  protect,
+allowedTo("admin"),
+ deleteBrand);
 
 export default router;

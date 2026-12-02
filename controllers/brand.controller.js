@@ -5,13 +5,16 @@ import cloudinary from "../config/cloudinary.js";
 ////////
 //create
 export const createBrand = async (req, res) => {
+  let uploadedImage;
+
   try {
     const { name, description } = req.body;
+
     if (typeof name !== "string" || !name.trim()) {
-  return res.status(400).json({
-    message: "Brand name is required",
-  });
-}
+      return res.status(400).json({
+        message: "Brand name is required",
+      });
+    }
 
     if (!req.file) {
       return res.status(400).json({
@@ -19,23 +22,23 @@ export const createBrand = async (req, res) => {
       });
     }
 
-    const image = await uploadToCloudinary(
+    uploadedImage = await uploadToCloudinary(
       req.file.buffer,
       "brands"
     );
-    
-if (!image?.url || !image?.public_id) {
-return res.status(500).json({
-message: "Image upload failed",
-});
-}
+
+    if (!uploadedImage?.url || !uploadedImage?.public_id) {
+      return res.status(500).json({
+        message: "Image upload failed",
+      });
+    }
 
     const brand = await Brand.create({
       name,
       description,
       image: {
-        url: image.url,
-        public_id: image.public_id,
+        url: uploadedImage.url,
+        public_id: uploadedImage.public_id,
       },
     });
 
@@ -43,7 +46,23 @@ message: "Image upload failed",
       message: "Brand created successfully",
       brand,
     });
+
   } catch (error) {
+
+    // Clean up uploaded image if brand creation fails
+    if (uploadedImage?.public_id) {
+      try {
+        await cloudinary.uploader.destroy(
+          uploadedImage.public_id
+        );
+      } catch (cleanupError) {
+        console.error(
+          "Failed to clean up uploaded image:",
+          cleanupError
+        );
+      }
+    }
+
     if (error.code === 11000) {
       return res.status(409).json({
         message: "Brand name already exists",
