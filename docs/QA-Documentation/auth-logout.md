@@ -54,7 +54,25 @@ This test validates the security, access control, and session termination behavi
 * [06-terminal-login-delete-and-logout-200.jpg](./screenshots/06-terminal-login-delete-and-logout-200.jpg) — Terminal log showing the full sequence: login `200`, rejected `DELETE` `404`, and logout `200`
 
 ---
+## 🖼️ Visual Evidence & Screenshots (Login & Logout)
 
+### 1. Successful Login (`POST /auth/auth/login` - 200 OK)
+![Successful Login 200 OK](./screenshots/01-auth-login-200-ok.png)
+
+### 2. Terminal Log: Server Startup & Login (`200 OK`)
+![Terminal Server Start and Login 200](./screenshots/02-terminal-server-start-and-login-200.jpg)
+
+### 3. Rejected DELETE on Login Route (`DELETE /auth/auth/login` - 404 Not Found)
+![Rejected DELETE on Login Route 404](./screenshots/03-auth-login-delete-404-not-found.png)
+
+### 4. Terminal Log: Login (`200`) & Rejected DELETE (`404`)
+![Terminal Login 200 and Delete 404](./screenshots/04-terminal-login-200-and-delete-404.jpg)
+
+### 5. Successful Logout (`DELETE /auth/auth/logout` - 200 OK)
+![Successful Logout 200 OK](./screenshots/05-auth-logout-200-ok.png)
+
+### 6. Terminal Log: Full Sequence (`200` -> `404` -> `200`)
+![Terminal Full Sequence Login Delete Logout](./screenshots/06-terminal-login-delete-and-logout-200.jpg)
 <p align="center">
   <strong>✨ By: Amany Arafa ✨</strong><br>
   <em>QA &amp; Integration Testing Engineer (Track 11)</em>
