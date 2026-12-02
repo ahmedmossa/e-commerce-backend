@@ -11,15 +11,15 @@
 Comprehensive integration, validation, and security tests were executed across the complete user account lifecycle and session management workflows in three sequential phases:
 
 1. **Phase 1 — Account Registration & Email Verification (`Register & Verify OTP`):**
-   - `POST /auth/auth/register/send-otp`
-   - `POST /auth/auth/verify-otp`
+  - `POST /auth/auth/register/send-otp`
+  - `POST /auth/auth/verify-otp`
 2. **Phase 2 — Password Recovery & Reset (`Forgot Password & Reset OTP`):**
-   - `POST /auth/auth/forgotpassword/send-otp`
-   - `POST /auth/auth/forgotpassword/verify-otp`
+  - `POST /auth/auth/forgotpassword/send-otp`
+  - `POST /auth/auth/forgotpassword/verify-otp`
 3. **Phase 3 — Login, Session Validation & Termination (`Login, Session & Logout`):**
-   - `POST /auth/auth/login`
-   - `GET /auth/auth/me`
-   - `DELETE /auth/auth/logout`
+  - `POST /auth/auth/login`
+  - `GET /auth/auth/me`
+  - `DELETE /auth/auth/logout`
 
 ---
 
@@ -65,11 +65,11 @@ Comprehensive integration, validation, and security tests were executed across t
 ## ⚠️ 3. Defects & Technical Observations
 
 1. **Port Conflict & Unhandled Shutdown Exception (`EADDRINUSE` / `ERR_SERVER_NOT_RUNNING`):**
-   - Starting the server while an existing `node.exe` process occupies port `5000` triggers an `EADDRINUSE` error followed by an unhandled `ERR_SERVER_NOT_RUNNING` exception when `server.close()` is invoked on an unstarted server instance.
+  - Starting the server while an existing `node.exe` process occupies port `5000` triggers an `EADDRINUSE` error followed by an unhandled `ERR_SERVER_NOT_RUNNING` exception when `server.close()` is invoked on an unstarted server instance.
 2. **Short OTP Expiration Window (5 Minutes) & Pending Record Cleanup:**
-   - Exceeding the 5-minute TTL purges the pending registration record and requires restarting registration (`"No pending registration found or it expired. Please register again."`).
+  - Exceeding the 5-minute TTL purges the pending registration record and requires restarting registration (`"No pending registration found or it expired. Please register again."`).
 3. **Server Resilience Against Invalid JSON & Unsupported HTTP Methods:**
-   - Negative edge cases (such as `DELETE /auth/auth/login` or malformed JSON syntax) were cleanly handled with structured `ApiError` responses (`404` and `400`) without crashing the server.
+  - Negative edge cases (such as `DELETE /auth/auth/login` or malformed JSON syntax) were cleanly handled with structured `ApiError` responses (`404` and `400`) without crashing the server.
 
 ---
 
@@ -102,4 +102,16 @@ Comprehensive integration, validation, and security tests were executed across t
 | # | File Name | Evidence Description | Repository Link |
 | :--- | :--- | :--- | :--- |
 | 1 | `01-auth-login-200-ok.png` | Login request with user email and new password returning a `200 OK` response with a newly issued token | [01-auth-login-200-ok.png](./screenshots/01-auth-login-200-ok.png) |
-| 2 | `02-terminal-server-start-and-login-200.jpg` | Navigating to the project folder, starting the server, confirming local database connection, and logging a `200` login request | [02-terminal-server-start-and
+| 2 | `02-terminal-server-start-and-login-200.jpg` | Navigating to the project folder, starting the server, confirming local database connection, and logging a `200` login request | [02-terminal-server-start-and-login-200.jpg](./screenshots/02-terminal-server-start-and-login-200.jpg) |
+| 3 | `03-auth-login-delete-404-not-found.png` | Sending a `DELETE` request to the login route with user credentials and receiving a `404 Not Found` error response | [03-auth-login-delete-404-not-found.png](./screenshots/03-auth-login-delete-404-not-found.png) |
+| 4 | `04-terminal-login-200-and-delete-404.jpg` | Server running on the documentation branch with database connection and logging login `200` followed by rejected `DELETE` `404` | [04-terminal-login-200-and-delete-404.jpg](./screenshots/04-terminal-login-200-and-delete-404.jpg) |
+| 5 | `05-auth-logout-200-ok.png` | Sending a `DELETE` logout request with a bearer token and receiving a `200 OK` response confirming logout | [05-auth-logout-200-ok.png](./screenshots/05-auth-logout-200-ok.png) |
+| 6 | `06-terminal-login-delete-and-logout-200.jpg` | Server running on the documentation branch logging three sequential requests: login `200`, rejected `DELETE` `404`, and logout `200` | [06-terminal-login-delete-and-logout-200.jpg](./screenshots/06-terminal-login-delete-and-logout-200.jpg) |
+
+- **Tools, Project & Track:** `Postman`, `VS Code`, `MongoDB`, `e-commerce-backend-track11`, `Track 11`
+
+---
+<p align="center">
+  <strong>✨ By: Amany Arafa ✨</strong><br>
+  <em>QA &amp; Integration Testing Engineer (Track 11)</em>
+</p>
