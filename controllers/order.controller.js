@@ -7,7 +7,7 @@ const round2 = value => Number(Number(value).toFixed(2));
 
 class AppError extends Error {
     constructor(message, statusCode = 400) {
-        super(message);
+        super(message); 
         this.statusCode = statusCode;
         this.isOperational = true;
     }
