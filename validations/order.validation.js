@@ -34,7 +34,7 @@ export const adminOrdersQuerySchema = Joi.object({
     user: objectId
 });
 
-export const updateOrderStatusSchema = Joi.object({
+export const updateOrderStatusSchema = Joi.object({ 
     status: Joi.string().valid(...OrderStatuses),
     adminNote: Joi.string().trim().max(1000).allow("")
 }).or("status","adminNote");
