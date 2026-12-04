@@ -90,7 +90,7 @@ orderSchema.pre("save",function(next){
         }
     }
     next();
-});
+}); 
 
 orderSchema.post("save",function(doc){
     doc.$locals.originalStatus = doc.status;
