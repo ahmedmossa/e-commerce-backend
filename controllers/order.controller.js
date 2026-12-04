@@ -47,6 +47,16 @@ const handleErrorResponse = (res, error) => {
             message: error?.name === "CastError" ? "Invalid identifier format" : error.message
         });
     }
+    if (
+        error?.code === 20 ||
+        /replica set member or mongos/i.test(error?.message || "")
+    ) {
+        console.error("MongoDB must run as a replica set to support transactions:", error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Database transactions are unavailable. MongoDB must run as a replica set."
+        });
+    }
     console.error("Order Controller Error:", error);
     return res.status(500).json({
         success: false,
@@ -129,26 +139,6 @@ const groupQuantitiesByProduct = items => {
     return Array.from(grouped.values());
 };
 
-const reserveAndDeductStock = async (items, session) => {
-    const groupedItems = groupQuantitiesByProduct(items);
-    for (const item of groupedItems) {
-        const updatedProduct = await Product.findOneAndUpdate(
-            {
-                _id: item.product,
-                isActive: true,
-                stock: { $gte: item.quantity }
-            },
-            {
-                $inc: { stock: -item.quantity }
-            },
-            { new: true, session }
-        );
-        if (!updatedProduct) {
-            throw new AppError(`Insufficient stock or inactive product: ${item.name}`);
-        }
-    }
-};
-
 const restoreOrderStock = async (order, session) => {
     const groupedItems = groupQuantitiesByProduct(order.items || []);
     for (const item of groupedItems) {
@@ -186,7 +176,6 @@ export const createOrder = async (req, res) => {
             if (!req.body.shippingAddress) {
                 throw new AppError("Shipping address is required");
             }
-            await reserveAndDeductStock(items, session);
             const [order] = await Order.create(
                 [{
                     user: req.user._id,
