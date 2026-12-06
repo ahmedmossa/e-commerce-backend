@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 const errorMiddleware = (err, req, res, next) => {
   err.statusCode = err.statusCode || 500;
   err.status = err.status || 'error';
@@ -31,7 +30,6 @@ const errorMiddleware = (err, req, res, next) => {
   }
 };
 export default errorMiddleware;
-=======
 /**
  * ============================================================================
  * File: middlewares/errorMiddleware.js
@@ -254,4 +252,3 @@ const errorMiddleware = (err, req, res, next) => {
 };
 
 export default errorMiddleware;
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60

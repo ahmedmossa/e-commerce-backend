@@ -1,4 +1,5 @@
 import { check } from 'express-validator';
+import Product from '../models/Product.model.js';
 import validatorMiddleware from '../middlewares/validator.middleware.js';
 
 // Validate product data before creating a product
@@ -29,7 +30,15 @@ export const createProductValidator = [
   check('discountPrice')
     .optional()
     .isFloat({ min: 0 })
-    .withMessage('Discount price must be a positive number or zero'),
+    .withMessage('Discount price must be a positive number or zero')
+    .custom((val, { req }) => {
+      if (val !== undefined && req.body.price !== undefined) {
+        if (Number(val) >= Number(req.body.price)) {
+          throw new Error('Discount price must be lower than regular price');
+        }
+      }
+      return true;
+    }),
 
   check('stock')
     .notEmpty()
@@ -37,15 +46,24 @@ export const createProductValidator = [
     .isInt({ min: 0 })
     .withMessage('Stock must be a non-negative integer'),
 
-  check('imageCover')
-    .notEmpty()
-    .withMessage('Product cover image is required'),
+  check('imageCover').custom((val, { req }) => {
+    const hasFile = Boolean(req.files?.imageCover?.[0]);
+    if (!val && !hasFile) {
+      throw new Error('Product cover image is required');
+    }
+    return true;
+  }),
 
   check('category')
     .notEmpty()
     .withMessage('Product category is required')
     .isMongoId()
     .withMessage('Invalid category ID'),
+
+  check('subcategory')
+    .optional()
+    .isMongoId()
+    .withMessage('Invalid subcategory ID'),
 
   check('brand')
     .optional()
@@ -57,18 +75,14 @@ export const createProductValidator = [
 
 // Validate product ID before retrieving it
 export const getProductValidator = [
-  check('id')
-    .isMongoId()
-    .withMessage('Invalid product ID'),
+  check('id').isMongoId().withMessage('Invalid product ID'),
 
   validatorMiddleware,
 ];
 
 // Validate product ID before updating it
 export const updateProductValidator = [
-  check('id')
-    .isMongoId()
-    .withMessage('Invalid product ID'),
+  check('id').isMongoId().withMessage('Invalid product ID'),
 
   check('name')
     .optional()
@@ -95,7 +109,21 @@ export const updateProductValidator = [
   check('discountPrice')
     .optional()
     .isFloat({ min: 0 })
-    .withMessage('Discount price must be a positive number or zero'),
+    .withMessage('Discount price must be a positive number or zero')
+    .custom(async (val, { req }) => {
+      if (val === undefined) return true;
+
+      let basePrice = req.body.price;
+      if (basePrice === undefined) {
+        const product = await Product.findById(req.params.id).select('price');
+        basePrice = product?.price;
+      }
+
+      if (basePrice !== undefined && Number(val) >= Number(basePrice)) {
+        throw new Error('Discount price must be lower than regular price');
+      }
+      return true;
+    }),
 
   check('stock')
     .optional()
@@ -107,6 +135,11 @@ export const updateProductValidator = [
     .isMongoId()
     .withMessage('Invalid category ID'),
 
+  check('subcategory')
+    .optional()
+    .isMongoId()
+    .withMessage('Invalid subcategory ID'),
+
   check('brand')
     .optional()
     .isMongoId()
@@ -117,9 +150,7 @@ export const updateProductValidator = [
 
 // Validate product ID before deleting it
 export const deleteProductValidator = [
-  check('id')
-    .isMongoId()
-    .withMessage('Invalid product ID'),
+  check('id').isMongoId().withMessage('Invalid product ID'),
 
   validatorMiddleware,
 ];

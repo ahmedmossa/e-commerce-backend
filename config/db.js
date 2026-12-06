@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import mongoose from 'mongoose';
 
 const connectDB = async () => {
@@ -12,7 +11,6 @@ const connectDB = async () => {
 };
 
 export default connectDB;
-=======
 /**
  * ============================================================================
  * File: config/db.js
@@ -88,4 +86,3 @@ export const disconnectDB = async () => {
 };
 
 export default connectDB;
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60

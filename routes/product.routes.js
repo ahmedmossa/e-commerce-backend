@@ -25,20 +25,19 @@ const router = express.Router();
 router.use('/:productId/reviews', reviewRouter);
 
 // Public Routes
-// GET /api/v1/products
 router.get('/', getProducts);
-
-// GET /api/v1/products/:id
 router.get('/:id', getProductValidator, getProduct);
 
 // Protected Admin Routes for Products (Create, Update, Delete)
 router.use(protect, allowedTo('admin'));
 
-router.route('/')
+router
+  .route('/')
   .post(uploadMixOfImages, createProductValidator, createProduct);
 
-router.route('/:id')
-  .put(updateProductValidator, updateProduct)
+router
+  .route('/:id')
+  .put(uploadMixOfImages, updateProductValidator, updateProduct)
   .delete(deleteProductValidator, deleteProduct);
 
 export default router;

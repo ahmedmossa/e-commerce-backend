@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 class ApiError extends Error {
   constructor(message, statusCode) {
     super(message);
@@ -9,7 +8,6 @@ class ApiError extends Error {
   }
 }
 export default ApiError;
-=======
 /**
  * ============================================================================
  * File: utils/apiError.js
@@ -70,4 +68,3 @@ class ApiError extends Error {
 }
 
 export default ApiError;
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60

@@ -1,7 +1,26 @@
+const escapeRegex = (str = '') =>
+  String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const ALLOWED_FILTER_FIELDS = new Set([
+  'category',
+  'subcategory',
+  'brand',
+  'price',
+  'discountPrice',
+  'ratingsAverage',
+  'ratingsQuantity',
+  'featured',
+  'isActive',
+  'tags',
+  'user',
+  'product',
+  'rating',
+]);
+
 class ApiFeatures {
   constructor(mongooseQuery, queryString) {
     this.mongooseQuery = mongooseQuery;
-    this.queryString = queryString;
+    this.queryString = queryString || {};
   }
 
   filter() {
@@ -9,16 +28,33 @@ class ApiFeatures {
     const excludesFields = ['page', 'sort', 'limit', 'fields', 'keyword'];
     excludesFields.forEach((field) => delete queryStringObj[field]);
 
-    let queryStr = JSON.stringify(queryStringObj);
-    queryStr = queryStr.replace(/\b(gte|gt|lte|lt)\b/g, (match) => `$${match}`);
+    const parsedQuery = {};
+    for (const [key, value] of Object.entries(queryStringObj)) {
+      if (!ALLOWED_FILTER_FIELDS.has(key)) continue;
 
-    this.mongooseQuery = this.mongooseQuery.find(JSON.parse(queryStr));
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const operatorObj = {};
+        for (const [opKey, opVal] of Object.entries(value)) {
+          if (['gte', 'gt', 'lte', 'lt'].includes(opKey)) {
+            const numVal = Number(opVal);
+            operatorObj[`$${opKey}`] = Number.isNaN(numVal) ? opVal : numVal;
+          }
+        }
+        if (Object.keys(operatorObj).length > 0) {
+          parsedQuery[key] = operatorObj;
+        }
+      } else if (typeof value !== 'object') {
+        parsedQuery[key] = value;
+      }
+    }
+
+    this.mongooseQuery = this.mongooseQuery.find(parsedQuery);
     return this;
   }
 
   sort() {
     if (this.queryString.sort) {
-      const sortBy = this.queryString.sort.split(',').join(' ');
+      const sortBy = String(this.queryString.sort).split(',').join(' ');
       this.mongooseQuery = this.mongooseQuery.sort(sortBy);
     } else {
       this.mongooseQuery = this.mongooseQuery.sort('-createdAt');
@@ -28,7 +64,7 @@ class ApiFeatures {
 
   limitFields() {
     if (this.queryString.fields) {
-      const fields = this.queryString.fields.split(',').join(' ');
+      const fields = String(this.queryString.fields).split(',').join(' ');
       this.mongooseQuery = this.mongooseQuery.select(fields);
     } else {
       this.mongooseQuery = this.mongooseQuery.select('-__v');
@@ -38,31 +74,36 @@ class ApiFeatures {
 
   search(modelName) {
     if (this.queryString.keyword) {
+      const safeKeyword = escapeRegex(this.queryString.keyword.trim());
       let query = {};
+
       if (modelName === 'Products') {
         query.$or = [
-          { name: { $regex: this.queryString.keyword, $options: 'i' } },
-          { title: { $regex: this.queryString.keyword, $options: 'i' } },
-          { description: { $regex: this.queryString.keyword, $options: 'i' } },
+          { name: { $regex: safeKeyword, $options: 'i' } },
+          { description: { $regex: safeKeyword, $options: 'i' } },
+          { tags: { $regex: safeKeyword, $options: 'i' } },
         ];
       } else {
-        query = { name: { $regex: this.queryString.keyword, $options: 'i' } };
+        query = { name: { $regex: safeKeyword, $options: 'i' } };
       }
+
       this.mongooseQuery = this.mongooseQuery.find(query);
     }
     return this;
   }
 
   paginate(countDocuments) {
-    const page = this.queryString.page * 1 || 1;
-    const limit = this.queryString.limit * 1 || 10;
+    const page = Math.max(parseInt(this.queryString.page, 10) || 1, 1);
+    const rawLimit = Math.max(parseInt(this.queryString.limit, 10) || 10, 1);
+    const limit = Math.min(rawLimit, 100);
     const skip = (page - 1) * limit;
     const endIndex = page * limit;
 
-    const pagination = {};
-    pagination.currentPage = page;
-    pagination.limit = limit;
-    pagination.numberOfPages = Math.ceil(countDocuments / limit);
+    const pagination = {
+      currentPage: page,
+      limit,
+      numberOfPages: Math.ceil(countDocuments / limit) || 1,
+    };
 
     if (endIndex < countDocuments) {
       pagination.next = page + 1;

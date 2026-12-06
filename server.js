@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 import dotenv from 'dotenv';
 // 1. تحميل متغيرات البيئة من ملف .env
 dotenv.config({ path: './.env' });
@@ -14,7 +13,6 @@ connectDB().then(() => {
   app.listen(PORT, () => {
     console.log(`🚀 Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
   });
-=======
 /**
  * ============================================================================
  * File: server.js
@@ -83,7 +81,6 @@ process.on('uncaughtException', (err) => {
 
 process.on('unhandledRejection', (reason) => {
   shutdown(1, 'UNHANDLED REJECTION - Shutting down', reason);
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60
 });
 
 process.on('SIGTERM', () => {

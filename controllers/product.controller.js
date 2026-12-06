@@ -31,7 +31,9 @@ const extractPublicIdFromUrl = (url) => {
     if (markerIndex === -1) return null;
 
     let pathAfterUpload = cleanUrl.slice(markerIndex + uploadMarker.length);
+    // إزالة نسخة التحويل إن وجدت مثل v1712345678/
     pathAfterUpload = pathAfterUpload.replace(/^v\d+\//, '');
+    // إزالة الامتداد
     return pathAfterUpload.replace(/\.[^/.]+$/, '');
   } catch {
     return null;
@@ -190,6 +192,7 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
       runValidators: true,
     });
 
+    // حذف الغلاف القديم فقط بعد نجاح التحديث إذا تم رفع غلاف جديد
     if (
       req.files &&
       req.files.imageCover &&

@@ -1,10 +1,8 @@
-<<<<<<< HEAD
 import express from 'express';
 import morgan from 'morgan';
 import cors from 'cors';
 
 // 1. استيراد مسارات الروتس (Routes) الخاصة بالفريق
-=======
 /**
  * ============================================================================
  * File: index.js
@@ -24,7 +22,6 @@ import ApiError from './utils/apiError.js';
 import errorMiddleware from './middlewares/errorMiddleware.js';
 
 // Track route modules (enable as each track delivers & coordinates):
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60
 // import authRoutes from './routes/auth.routes.js';
 // import userRoutes from './routes/user.routes.js';
 // import productRoutes from './routes/product.routes.js';
@@ -36,7 +33,6 @@ import errorMiddleware from './middlewares/errorMiddleware.js';
 // import paymentRoutes from './routes/payment.routes.js';
 // import adminRoutes from './routes/admin.routes.js';
 
-<<<<<<< HEAD
 // استيراد معالج الأخطاء
 import ApiError from './utils/apiError.js';
 import errorMiddleware from './middlewares/errorMiddleware.js';
@@ -94,7 +90,6 @@ app.all('*', (req, res, next) => {
 app.use(errorMiddleware);
 
 // تصدير التطبيق ليتم استخدامه في ملف التشغيل (server.js)
-=======
 const app = express();
 
 // Hide Express framework fingerprint header
@@ -188,5 +183,4 @@ app.use((req, res, next) => {
 // ============================================================================
 app.use(errorMiddleware);
 
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60
 export default app;

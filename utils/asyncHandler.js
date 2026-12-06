@@ -1,9 +1,7 @@
-<<<<<<< HEAD
 const asyncHandler = (fn) => (req, res, next) => {
   Promise.resolve(fn(req, res, next)).catch(next);
 };
 
-=======
 /**
  * ============================================================================
  * File: utils/asyncHandler.js
@@ -31,5 +29,4 @@ const asyncHandler = (fn) => (req, res, next) => {
     .catch((err) => next(err));
 };
 
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60
 export default asyncHandler;
