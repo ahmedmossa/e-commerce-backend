@@ -16,17 +16,17 @@ import morgan from 'morgan';
 import ApiError from './utils/apiError.js';
 import errorMiddleware from './middlewares/errorMiddleware.js';
 
-// Track route modules (enable as each track delivers & coordinates):
-// import authRoutes from './routes/auth.routes.js';
-// import userRoutes from './routes/user.routes.js';
-// import productRoutes from './routes/product.routes.js';
-// import categoryRoutes from './routes/category.routes.js';
-// import brandRoutes from './routes/brand.routes.js';
-// import cartRoutes from './routes/cart.routes.js';
-// import wishlistRoutes from './routes/wishlist.routes.js';
-// import orderRoutes from './routes/order.routes.js';
-// import paymentRoutes from './routes/payment.routes.js';
-// import adminRoutes from './routes/admin.routes.js';
+// Feature Route Modules (Tracks 02 - 10)
+import authRoutes from './routes/auth.routes.js';
+import userRoutes from './routes/user.routes.js';
+import productRoutes from './routes/product.routes.js';
+import categoryRoutes from './routes/category.routes.js';
+import brandRoutes from './routes/brand.routes.js';
+import cartRoutes from './routes/cart.routes.js';
+import wishlistRoutes from './routes/wishlist.routes.js';
+import orderRoutes from './routes/order.routes.js';
+import paymentRoutes from './routes/payment.routes.js';
+import adminRoutes from './routes/admin.routes.js';
 
 const app = express();
 
@@ -98,16 +98,16 @@ app.get('/health', (req, res) => {
 // ============================================================================
 // 4. Feature Routes Mounting (Aligned with Academy & Swagger Contracts)
 // ============================================================================
-// app.use('/auth', authRoutes);
-// app.use('/users', userRoutes);
-// app.use('/products', productRoutes);
-// app.use('/categories', categoryRoutes);
-// app.use('/brands', brandRoutes);
-// app.use('/carts', cartRoutes);
-// app.use('/wishlists', wishlistRoutes);
-// app.use('/orders', orderRoutes);
-// app.use('/payment', paymentRoutes);
-// app.use('/admin', adminRoutes);
+app.use('/auth', authRoutes);
+app.use('/users', userRoutes);
+app.use('/products', productRoutes);
+app.use('/categories', categoryRoutes);
+app.use('/brands', brandRoutes);
+app.use('/carts', cartRoutes);
+app.use('/wishlists', wishlistRoutes);
+app.use('/orders', orderRoutes);
+app.use('/payment', paymentRoutes);
+app.use('/admin', adminRoutes);
 
 // ============================================================================
 // 5. Undefined Routes Handler (404)
