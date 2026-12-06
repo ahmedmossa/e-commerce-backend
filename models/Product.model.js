@@ -1,7 +1,6 @@
 import mongoose from 'mongoose';
 import slugify from 'slugify';
 
-// Define the Product Schema
 const productSchema = new mongoose.Schema(
   {
     name: {
@@ -37,6 +36,13 @@ const productSchema = new mongoose.Schema(
     discountPrice: {
       type: Number,
       min: [0, 'Discounted price cannot be negative'],
+      validate: {
+        validator: function (val) {
+          if (val == null || typeof this.get === 'function') return true;
+          return val < this.price;
+        },
+        message: 'Discount price must be lower than regular price',
+      },
     },
 
     stock: {
@@ -87,9 +93,9 @@ const productSchema = new mongoose.Schema(
 
     ratingsAverage: {
       type: Number,
-      min: [1, 'Rating must be at least 1'],
+      min: [0, 'Rating cannot be less than 0'],
       max: [5, 'Rating cannot exceed 5'],
-      default: 1,
+      default: 0,
     },
 
     ratingsQuantity: {
@@ -119,7 +125,6 @@ const productSchema = new mongoose.Schema(
   }
 );
 
-// Mongoose Pre-save hook to generate slug automatically from name
 productSchema.pre('save', function (next) {
   if (this.isModified('name')) {
     this.slug = slugify(this.name, { lower: true, strict: true });
@@ -127,14 +132,31 @@ productSchema.pre('save', function (next) {
   next();
 });
 
-<<<<<<< HEAD
-=======
-// Static method to calculate average ratings and quantity for a product
+productSchema.pre('findOneAndUpdate', function (next) {
+  const update = this.getUpdate();
+  if (!update) return next();
+
+  const name = update.name ?? update.$set?.name;
+  if (name) {
+    const slug = slugify(name, { lower: true, strict: true });
+    if (update.$set) {
+      update.$set.slug = slug;
+    } else {
+      update.slug = slug;
+    }
+  }
+  next();
+});
+
 productSchema.statics.calcAverageRating = async function (productId) {
   const Review = mongoose.model('Review');
+  const objectId =
+    typeof productId === 'string'
+      ? new mongoose.Types.ObjectId(productId)
+      : productId;
 
   const stats = await Review.aggregate([
-    { $match: { product: productId } },
+    { $match: { product: objectId } },
     {
       $group: {
         _id: '$product',
@@ -145,7 +167,7 @@ productSchema.statics.calcAverageRating = async function (productId) {
   ]);
 
   if (stats.length > 0) {
-    const avg = Math.min(5, Math.max(1, Math.round(stats[0].avgRating * 10) / 10));
+    const avg = Math.min(5, Math.max(0, Math.round(stats[0].avgRating * 10) / 10));
     await this.findByIdAndUpdate(productId, {
       ratingsQuantity: stats[0].nRating,
       ratingsAverage: avg,
@@ -153,16 +175,13 @@ productSchema.statics.calcAverageRating = async function (productId) {
   } else {
     await this.findByIdAndUpdate(productId, {
       ratingsQuantity: 0,
-      ratingsAverage: 1,
+      ratingsAverage: 0,
     });
   }
 };
 
->>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60
-// Create an index for product price and ratings
 productSchema.index({ price: 1, ratingsAverage: -1 });
 
-// Export Product Model
 const Product = mongoose.model('Product', productSchema);
 
 export default Product;
