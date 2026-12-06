@@ -127,6 +127,38 @@ productSchema.pre('save', function (next) {
   next();
 });
 
+<<<<<<< HEAD
+=======
+// Static method to calculate average ratings and quantity for a product
+productSchema.statics.calcAverageRating = async function (productId) {
+  const Review = mongoose.model('Review');
+
+  const stats = await Review.aggregate([
+    { $match: { product: productId } },
+    {
+      $group: {
+        _id: '$product',
+        nRating: { $sum: 1 },
+        avgRating: { $avg: '$rating' },
+      },
+    },
+  ]);
+
+  if (stats.length > 0) {
+    const avg = Math.min(5, Math.max(1, Math.round(stats[0].avgRating * 10) / 10));
+    await this.findByIdAndUpdate(productId, {
+      ratingsQuantity: stats[0].nRating,
+      ratingsAverage: avg,
+    });
+  } else {
+    await this.findByIdAndUpdate(productId, {
+      ratingsQuantity: 0,
+      ratingsAverage: 1,
+    });
+  }
+};
+
+>>>>>>> 9bfd1b6fc5f87aedbeee376838717b4c4ea3ab60
 // Create an index for product price and ratings
 productSchema.index({ price: 1, ratingsAverage: -1 });
 
