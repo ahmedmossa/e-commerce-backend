@@ -1,17 +1,15 @@
-const express = require('express');
-const router = express.Router({ mergeParams: true });
-
-const {
+import express from 'express';
+import {
   createReview,
   getAllReviews,
   getReviewById,
   updateReview,
   deleteReview,
-} = require('../controllers/review.controller');
+} from '../controllers/review.controller.js';
+import * as authMiddleware from '../middlewares/auth.middleware.js';
 
-// تأكدي من مطابقة أسماء دوال الميدل وير في ملف middlewares/auth.middleware.js عندك
-const authMiddleware = require('../middlewares/auth.middleware');
-const protect = authMiddleware.protect || authMiddleware.verifyToken || authMiddleware;
+const router = express.Router({ mergeParams: true });
+const protect = authMiddleware.protect || authMiddleware.verifyToken || authMiddleware.default;
 
 router
   .route('/')
@@ -24,4 +22,4 @@ router
   .patch(protect, updateReview)
   .delete(protect, deleteReview);
 
-module.exports = router;
+export default router;

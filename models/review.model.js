@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+import mongoose from 'mongoose';
 
 const reviewSchema = new mongoose.Schema(
   {
@@ -29,10 +29,8 @@ const reviewSchema = new mongoose.Schema(
   }
 );
 
-// منع المستخدم من إضافة أكثر من تقييم واحد لنفس المنتج
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
 
-// حساب متوسط التقييمات وعددها تلقائياً وتحديث المنتج
 reviewSchema.statics.calcAverageRatings = async function (productId) {
   const stats = await this.aggregate([
     { $match: { product: productId } },
@@ -69,4 +67,5 @@ reviewSchema.post('findOneAndDelete', async function (doc) {
   }
 });
 
-module.exports = mongoose.model('Review', reviewSchema);
+const Review = mongoose.model('Review', reviewSchema);
+export default Review;

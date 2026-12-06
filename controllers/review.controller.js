@@ -1,10 +1,10 @@
-const Review = require('../models/review.model');
-const Product = require('../models/product.model');
+import Review from '../models/review.model.js';
+import Product from '../models/product.model.js';
 
 // @desc    Create a new review for a product
 // @route   POST /reviews
 // @access  Private (Authenticated User)
-exports.createReview = async (req, res, next) => {
+export const createReview = async (req, res, next) => {
   try {
     const productId = req.params.productId || req.body.product;
     const { rating, comment } = req.body;
@@ -56,7 +56,7 @@ exports.createReview = async (req, res, next) => {
 // @desc    Get all reviews (or reviews for a specific product)
 // @route   GET /reviews
 // @access  Public
-exports.getAllReviews = async (req, res, next) => {
+export const getAllReviews = async (req, res, next) => {
   try {
     const filter = {};
     if (req.params.productId) {
@@ -83,7 +83,7 @@ exports.getAllReviews = async (req, res, next) => {
 // @desc    Get single review by ID
 // @route   GET /reviews/:id
 // @access  Public
-exports.getReviewById = async (req, res, next) => {
+export const getReviewById = async (req, res, next) => {
   try {
     const review = await Review.findById(req.params.id)
       .populate('user', 'username avatar')
@@ -108,7 +108,7 @@ exports.getReviewById = async (req, res, next) => {
 // @desc    Update user's own review
 // @route   PATCH /reviews/:id
 // @access  Private (Review Owner)
-exports.updateReview = async (req, res, next) => {
+export const updateReview = async (req, res, next) => {
   try {
     const review = await Review.findById(req.params.id);
 
@@ -144,7 +144,7 @@ exports.updateReview = async (req, res, next) => {
 // @desc    Delete review (Owner or Admin)
 // @route   DELETE /reviews/:id
 // @access  Private (Review Owner / Admin)
-exports.deleteReview = async (req, res, next) => {
+export const deleteReview = async (req, res, next) => {
   try {
     const review = await Review.findById(req.params.id);
 
