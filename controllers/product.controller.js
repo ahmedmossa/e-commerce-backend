@@ -191,3 +191,24 @@ export const deleteProduct = asyncHandler(async (req, res, next) => {
 
   res.status(204).send();
 });
+
+// Search active products with text search, filtering, sorting, and pagination
+// GET /api/v1/products/search
+export const searchProducts = asyncHandler(async (req, res, next) => {
+  const baseFilter = { isActive: true };
+
+  const features = new ApiFeatures(Product.find(baseFilter), req.query)
+    .filter()
+    .sort()
+    .limitFields()
+    .search()
+    .paginate();
+
+  const products = await features.query;
+
+  res.status(200).json({
+    status: 'success',
+    results: products.length,
+    data: { products },
+  });
+});
