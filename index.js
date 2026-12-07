@@ -17,7 +17,7 @@ import ApiError from './utils/apiError.js';
 import errorMiddleware from './middlewares/errorMiddleware.js';
 
 // Track route modules (enable as each track delivers & coordinates):
-// import authRoutes from './routes/auth.routes.js';
+import authRoutes from './routes/auth.routes.js';
 // import userRoutes from './routes/user.routes.js';
 // import productRoutes from './routes/product.routes.js';
 // import categoryRoutes from './routes/category.routes.js';
@@ -98,7 +98,7 @@ app.get('/health', (req, res) => {
 // ============================================================================
 // 4. Feature Routes Mounting (Aligned with Academy & Swagger Contracts)
 // ============================================================================
-// app.use('/auth', authRoutes);
+app.use('/auth', authRoutes);
 // app.use('/users', userRoutes);
 // app.use('/products', productRoutes);
 // app.use('/categories', categoryRoutes);
