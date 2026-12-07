@@ -41,6 +41,7 @@ router.use(protect, allowedTo('admin'));
 router.route('/')
   .post(uploadMixOfImages, createProductValidator, createProduct);
 
+// PUT /api/v1/products/update/:id
 router.put(
   '/update/:id',
   uploadMixOfImages,
@@ -51,3 +52,4 @@ router.put(
 router.delete('/:id', deleteProductValidator, deleteProduct);
 
 export default router;
+
