@@ -191,20 +191,24 @@ export const deleteProduct = asyncHandler(async (req, res, next) => {
 
   res.status(204).send();
 });
-
 // Search active products with text search, filtering, sorting, and pagination
 // GET /api/v1/products/search
-export const searchProducts = asyncHandler(async (req, res, next) => {
+export const searchProducts = asyncHandler(async (req, res) => {
   const baseFilter = { isActive: true };
+
+  const countFeatures = new ApiFeatures(Product.find(baseFilter), req.query)
+    .filter()
+    .search('Products');
+  const countDocuments = await countFeatures.mongooseQuery.clone().countDocuments();
 
   const features = new ApiFeatures(Product.find(baseFilter), req.query)
     .filter()
     .sort()
     .limitFields()
-    .search()
-    .paginate();
+    .search('Products')
+    .paginate(countDocuments);
 
-  const products = await features.query;
+  const products = await features.mongooseQuery;
 
   res.status(200).json({
     status: 'success',
