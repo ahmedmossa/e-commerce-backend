@@ -1,5 +1,5 @@
 import express from "express";
-import {protect} from "../middleware/auth.middleware.js";
+import {protect} from "../middlewares/auth.middleware.js";
 import {createOrder,getMyOrders,getMyOrderById,cancelOrder,adminGetOrders,adminGetOrderById,adminUpdateOrderStatus} from "../controllers/order.controller.js";
 import {createOrderSchema,orderIdParamSchema,myOrdersQuerySchema,adminOrdersQuerySchema,updateOrderStatusSchema} from "../validations/order.validation.js";
 const router = express.Router();
@@ -12,7 +12,7 @@ const validate = schema => (req,res,next) => {
     req.body = value;
     next();
 };
- 
+
 const validateParams = schema => (req,res,next) => {
     const {error,value} = schema.validate(req.params,{abortEarly: false,stripUnknown: true});
     if (error) {

@@ -7,7 +7,7 @@ const round2 = value => Number(Number(value).toFixed(2));
 
 class AppError extends Error {
     constructor(message, statusCode = 400) {
-        super(message); 
+        super(message);
         this.statusCode = statusCode;
         this.isOperational = true;
     }
@@ -30,6 +30,48 @@ const getStringFilter = value => {
     return cleanValue || undefined;
 };
 
+let orderTransactionsSupported = null;
+
+const isUnsupportedTransactionError = error => {
+    const message = String(error?.message || "");
+    const causeMessage = String(error?.cause?.message || "");
+    const originalMessage = String(error?.originalError?.message || "");
+    return (
+        error?.code === 20 ||
+        error?.cause?.code === 20 ||
+        error?.originalError?.code === 20 ||
+        /transaction numbers are only allowed on a replica set member or mongos/i.test(message) ||
+        /transaction numbers are only allowed on a replica set member or mongos/i.test(causeMessage) ||
+        /transaction numbers are only allowed on a replica set member or mongos/i.test(originalMessage)
+    );
+};
+
+const runOrderTransaction = async callback => {
+    if (orderTransactionsSupported === false) {
+        return callback(null);
+    }
+
+    const session = await mongoose.startSession();
+    try {
+        let result;
+        await session.withTransaction(async () => {
+            result = await callback(session);
+        });
+        orderTransactionsSupported = true;
+        return result;
+    } catch (error) {
+        if (isUnsupportedTransactionError(error)) {
+            orderTransactionsSupported = false;
+            return callback(null);
+        }
+        throw error;
+    } finally {
+        await session.endSession();
+    }
+};
+
+const sessionOpts = session => (session ? { session } : {});
+
 const handleErrorResponse = (res, error) => {
     if (error instanceof AppError) {
         return res.status(error.statusCode).json({
@@ -45,16 +87,6 @@ const handleErrorResponse = (res, error) => {
         return res.status(400).json({
             success: false,
             message: error?.name === "CastError" ? "Invalid identifier format" : error.message
-        });
-    }
-    if (
-        error?.code === 20 ||
-        /replica set member or mongos/i.test(error?.message || "")
-    ) {
-        console.error("MongoDB must run as a replica set to support transactions:", error.message);
-        return res.status(500).json({
-            success: false,
-            message: "Database transactions are unavailable. MongoDB must run as a replica set."
         });
     }
     console.error("Order Controller Error:", error);
@@ -145,7 +177,7 @@ const restoreOrderStock = async (order, session) => {
         const result = await Product.updateOne(
             { _id: item.product },
             { $inc: { stock: item.quantity } },
-            { session }
+            sessionOpts(session)
         );
         if (result.matchedCount !== 1) {
             throw new AppError(`Cannot restore stock for product: ${item.name}`, 409);
@@ -154,14 +186,12 @@ const restoreOrderStock = async (order, session) => {
 };
 
 export const createOrder = async (req, res) => {
-    let session;
     try {
-        session = await mongoose.startSession();
-        let createdOrder;
-        await session.withTransaction(async () => {
-            const cart = await Cart.findOne({ user: req.user._id })
-                .populate("items.product")
-                .session(session);
+        const createdOrder = await runOrderTransaction(async session => {
+            const cartQuery = Cart.findOne({ user: req.user._id }).populate("items.product");
+            if (session) cartQuery.session(session);
+            const cart = await cartQuery;
+
             if (!cart || !cart.items?.length) {
                 throw new AppError("Your cart is empty");
             }
@@ -186,13 +216,14 @@ export const createOrder = async (req, res) => {
                     ...prices,
                     customerNote: req.body.customerNote || ""
                 }],
-                { session }
+                sessionOpts(session)
             );
             cart.items = [];
             cart.coupon = undefined;
-            await cart.save({ session });
-            createdOrder = order;
+            await cart.save(sessionOpts(session));
+            return order;
         });
+
         return res.status(201).json({
             success: true,
             message: "Order created successfully",
@@ -200,8 +231,6 @@ export const createOrder = async (req, res) => {
         });
     } catch (error) {
         return handleErrorResponse(res, error);
-    } finally {
-        if (session) await session.endSession();
     }
 };
 
@@ -261,18 +290,18 @@ export const getMyOrderById = async (req, res) => {
 };
 
 export const cancelOrder = async (req, res) => {
-    let session;
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             throw new AppError("Invalid order ID");
         }
-        session = await mongoose.startSession();
-        let cancelledOrder;
-        await session.withTransaction(async () => {
-            const order = await Order.findOne({
+        const cancelledOrder = await runOrderTransaction(async session => {
+            const orderQuery = Order.findOne({
                 _id: req.params.id,
                 user: req.user._id
-            }).session(session);
+            });
+            if (session) orderQuery.session(session);
+            const order = await orderQuery;
+
             if (!order) {
                 throw new AppError("Order not found", 404);
             }
@@ -281,10 +310,11 @@ export const cancelOrder = async (req, res) => {
             }
             order.status = "cancelled";
             order.cancelledAt = new Date();
-            await order.save({ session });
+            await order.save(sessionOpts(session));
             await restoreOrderStock(order, session);
-            cancelledOrder = order;
+            return order;
         });
+
         return res.status(200).json({
             success: true,
             message: "Order cancelled successfully",
@@ -292,8 +322,6 @@ export const cancelOrder = async (req, res) => {
         });
     } catch (error) {
         return handleErrorResponse(res, error);
-    } finally {
-        if (session) await session.endSession();
     }
 };
 
@@ -359,15 +387,15 @@ export const adminGetOrderById = async (req, res) => {
 };
 
 export const adminUpdateOrderStatus = async (req, res) => {
-    let session;
     try {
         if (!mongoose.isValidObjectId(req.params.id)) {
             throw new AppError("Invalid order ID");
         }
-        session = await mongoose.startSession();
-        let updatedOrder;
-        await session.withTransaction(async () => {
-            const order = await Order.findById(req.params.id).session(session);
+        const updatedOrder = await runOrderTransaction(async session => {
+            const orderQuery = Order.findById(req.params.id);
+            if (session) orderQuery.session(session);
+            const order = await orderQuery;
+
             if (!order) {
                 throw new AppError("Order not found", 404);
             }
@@ -401,9 +429,10 @@ export const adminUpdateOrderStatus = async (req, res) => {
             if (req.body.adminNote !== undefined) {
                 order.adminNote = req.body.adminNote;
             }
-            await order.save({ session });
-            updatedOrder = order;
+            await order.save(sessionOpts(session));
+            return order;
         });
+
         return res.status(200).json({
             success: true,
             message: "Order updated successfully",
@@ -411,7 +440,5 @@ export const adminUpdateOrderStatus = async (req, res) => {
         });
     } catch (error) {
         return handleErrorResponse(res, error);
-    } finally {
-        if (session) await session.endSession();
     }
 };

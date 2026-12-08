@@ -1,18 +1,19 @@
 /**
  * ============================================================================
  * File: routes/user.routes.js
- * Track: Track 03 - User Profiles & Address Book
+ * Track: Track 03 - User Profiles, Address Book & Users Management
  * Owner: Ahmed Ibrahim Mossa (Team Leader)
  * Description: Express router defining authenticated endpoints for managing the
- *              current user's profile and shipping address book under `/users`,
- *              wired with Joi request validation and controller handlers.
+ *              current user's profile, shipping address book, and documented
+ *              `/users` CRUD routes (`/add`, `/all`, `/:id`), wired with Joi
+ *              request validation, role checks, and controller handlers.
  * Mounted at: /users (in index.js)
  * ============================================================================
  */
 
 import express from 'express';
-import authMiddleware from '../middlewares/auth.middleware.js';
-import validate from '../middlewares/validator.middleware.js';
+import authMiddleware, { allowedTo } from '../middlewares/auth.middleware.js';
+import { validate } from '../middlewares/validator.middleware.js';
 import {
   getProfile,
   updateProfile,
@@ -20,6 +21,11 @@ import {
   addAddress,
   updateAddress,
   deleteAddress,
+  addUser,
+  getAllUsers,
+  getUserById,
+  updateUserById,
+  deleteUserById,
 } from '../controllers/user.controller.js';
 import {
   updateProfileSchema,
@@ -30,7 +36,7 @@ import {
 
 const router = express.Router();
 
-// Protect all /users profile and address book routes
+// Protect all /users routes
 router.use(authMiddleware);
 
 /**
@@ -66,5 +72,22 @@ router
     updateAddress
   )
   .delete(validate(addressIdParamSchema, 'params'), deleteAddress);
+
+/**
+ * Users management endpoints (Documented `/users` contract):
+ * - POST   /users/add -> Create a new user (Admin)
+ * - GET    /users/all -> List all users with pagination/filters (Admin)
+ * - GET    /users/:id -> Retrieve single user by ID (Admin)
+ * - PATCH  /users/:id -> Update user data (Owner or Admin)
+ * - DELETE /users/:id -> Delete user by ID (Admin)
+ */
+router.post('/add', allowedTo('admin'), addUser);
+router.get('/all', allowedTo('admin'), getAllUsers);
+
+router
+  .route('/:id')
+  .get(allowedTo('admin'), getUserById)
+  .patch(updateUserById)
+  .delete(allowedTo('admin'), deleteUserById);
 
 export default router;

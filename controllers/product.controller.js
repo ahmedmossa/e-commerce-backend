@@ -28,7 +28,7 @@ const destroyCloudinaryImages = async (images = []) => {
 };
 
 // @desc    Get all products with pagination, filtering, search, and sorting
-// @route   GET /api/v1/products
+// @route   GET /products
 // @access  Public
 export const getProducts = asyncHandler(async (req, res) => {
   const countFilterFeatures = new ApiFeatures(Product.find(), req.query)
@@ -54,7 +54,7 @@ export const getProducts = asyncHandler(async (req, res) => {
 });
 
 // @desc    Get single product by ID
-// @route   GET /api/v1/products/:id
+// @route   GET /products/:id
 // @access  Public
 export const getProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
@@ -70,7 +70,7 @@ export const getProduct = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Create a new product
-// @route   POST /api/v1/products
+// @route   POST /products
 // @access  Private (Admin)
 export const createProduct = asyncHandler(async (req, res) => {
   req.body.createdBy = req.user._id;
@@ -97,7 +97,7 @@ export const createProduct = asyncHandler(async (req, res) => {
 });
 
 // @desc    Update a product (including Cloudinary images removal/addition)
-// @route   PUT /api/v1/products/:id
+// @route   PUT /products/:id
 // @access  Private (Admin)
 export const updateProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
@@ -159,7 +159,7 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     req.params.id,
     updatePayload,
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     }
   );
@@ -172,7 +172,7 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
 });
 
 // @desc    Delete a product and remove its Cloudinary images
-// @route   DELETE /api/v1/products/:id
+// @route   DELETE /products/:id
 // @access  Private (Admin)
 export const deleteProduct = asyncHandler(async (req, res, next) => {
   const product = await Product.findById(req.params.id);
@@ -190,4 +190,29 @@ export const deleteProduct = asyncHandler(async (req, res, next) => {
   await product.deleteOne();
 
   res.status(204).send();
+});
+// Search active products with text search, filtering, sorting, and pagination
+// GET /products/search
+export const searchProducts = asyncHandler(async (req, res) => {
+  const baseFilter = { isActive: true };
+
+  const countFeatures = new ApiFeatures(Product.find(baseFilter), req.query)
+    .filter()
+    .search('Products');
+  const countDocuments = await countFeatures.mongooseQuery.clone().countDocuments();
+
+  const features = new ApiFeatures(Product.find(baseFilter), req.query)
+    .filter()
+    .sort()
+    .limitFields()
+    .search('Products')
+    .paginate(countDocuments);
+
+  const products = await features.mongooseQuery;
+
+  res.status(200).json({
+    status: 'success',
+    results: products.length,
+    data: { products },
+  });
 });
