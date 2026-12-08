@@ -50,21 +50,21 @@ const orderSchema = new mongoose.Schema({
     adminNote: {type: String,default: "",trim: true,maxlength: 1000}
 },{timestamps: true});
 
-orderSchema.pre("validate",function(next){
+orderSchema.pre("validate", function () {
     const subtotal = Number(this.subtotal);
     const shippingFee = Number(this.shippingFee);
     const tax = Number(this.tax);
     const discount = Number(this.discount);
     const totalPrice = Number(this.totalPrice);
-    if (![subtotal,shippingFee,tax,discount,totalPrice].every(Number.isFinite)) {
-        return next(new Error("Order prices must be valid numbers"));
+    if (![subtotal, shippingFee, tax, discount, totalPrice].every(Number.isFinite)) {
+        throw new Error("Order prices must be valid numbers");
     }
     if (discount < 0 || discount > subtotal) {
-        return next(new Error("Discount cannot exceed subtotal"));
+        throw new Error("Discount cannot exceed subtotal");
     }
     const expectedTotal = Number((subtotal + shippingFee + tax - discount).toFixed(2));
     if (Number(totalPrice.toFixed(2)) !== expectedTotal) {
-        return next(new Error("Total price calculation is incorrect"));
+        throw new Error("Total price calculation is incorrect");
     }
     if (this.paymentStatus === "paid" && !this.paidAt) {
         this.paidAt = new Date();
@@ -75,24 +75,22 @@ orderSchema.pre("validate",function(next){
     if (this.status === "cancelled" && !this.cancelledAt) {
         this.cancelledAt = new Date();
     }
-    next();
 });
 
-orderSchema.post("init",function(doc){
+orderSchema.post("init", function (doc) {
     doc.$locals.originalStatus = doc.status;
 });
 
-orderSchema.pre("save",function(next){
+orderSchema.pre("save", function () {
     if (!this.isNew && this.isModified("status")) {
         const previousStatus = this.$locals.originalStatus;
         if (!AllowedStatusTransitions[previousStatus]?.includes(this.status)) {
-            return next(new Error(`Cannot change order status from ${previousStatus} to ${this.status}`));
+            throw new Error(`Cannot change order status from ${previousStatus} to ${this.status}`);
         }
     }
-    next();
-}); 
+});
 
-orderSchema.post("save",function(doc){
+orderSchema.post("save", function (doc) {
     doc.$locals.originalStatus = doc.status;
 });
 

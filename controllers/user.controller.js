@@ -1,11 +1,12 @@
 /**
  * ============================================================================
  * File: controllers/user.controller.js
- * Track: Track 03 - User Profiles & Address Book
+ * Track: Track 03 - User Profiles, Address Book & Users Management
  * Owner: Ahmed Ibrahim Mossa (Team Leader)
  * Description: Controller handlers for authenticated user profile retrieval and
- *              updates, plus shipping address book CRUD operations with strict
- *              field allowlisting and default-address consistency guarantees.
+ *              updates, shipping address book CRUD operations, and documented
+ *              `/users` management endpoints (`/add`, `/all`, `/:id`) with
+ *              strict field allowlisting and role/ownership authorization.
  * ============================================================================
  */
 
@@ -17,6 +18,14 @@ import asyncHandler from '../utils/asyncHandler.js';
 const MAX_ADDRESSES = 10;
 
 const ALLOWED_PROFILE_FIELDS = Object.freeze(['username', 'phone', 'avatar']);
+
+const ALLOWED_ADMIN_USER_UPDATE_FIELDS = Object.freeze([
+  'username',
+  'phone',
+  'avatar',
+  'role',
+  'isVerified',
+]);
 
 const ALLOWED_ADDRESS_FIELDS = Object.freeze([
   'label',
@@ -179,7 +188,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $set: updates },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!updatedUser) {
@@ -254,7 +263,7 @@ export const addAddress = asyncHandler(async (req, res) => {
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $push: { addresses: { ...payload, isDefault: makeDefault } } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).select('addresses');
 
   if (!updatedUser) {
@@ -311,7 +320,7 @@ export const updateAddress = asyncHandler(async (req, res) => {
   const updatedUser = await User.findOneAndUpdate(
     { _id: userId, 'addresses._id': addressId },
     { $set: setPayload },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).select('addresses');
 
   if (!updatedUser) {
@@ -359,7 +368,7 @@ export const deleteAddress = asyncHandler(async (req, res) => {
   const pulledUser = await User.findByIdAndUpdate(
     userId,
     { $pull: { addresses: { _id: addressId } } },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('addresses');
 
   if (!pulledUser) {
@@ -373,5 +382,185 @@ export const deleteAddress = asyncHandler(async (req, res) => {
     message: 'Address deleted successfully',
     results: remainingAddresses.length,
     data: remainingAddresses,
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Users Management Endpoints (Documented `/users` Contract)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Creates a new user account from the admin panel.
+ * Route: POST /users/add
+ * Access: Admin
+ *
+ * @type {import('express').RequestHandler}
+ */
+export const addUser = asyncHandler(async (req, res) => {
+  const { username, email, password, phone, avatar, role, isVerified } = req.body;
+
+  if (!username || !email || !password) {
+    throw new ApiError('username, email, and password are required', 400);
+  }
+
+  const normalizedEmail = String(email).trim().toLowerCase();
+  const existingUser = await User.findOne({ email: normalizedEmail });
+  if (existingUser) {
+    throw new ApiError('Email is already registered', 409);
+  }
+
+  const createdUser = await User.create({
+    username: String(username).trim(),
+    email: normalizedEmail,
+    password: String(password),
+    ...(phone !== undefined ? { phone } : {}),
+    ...(avatar !== undefined ? { avatar } : {}),
+    ...(role !== undefined ? { role } : {}),
+    isVerified: isVerified !== undefined ? Boolean(isVerified) : true,
+  });
+
+  res.status(201).json({
+    success: true,
+    message: 'User created successfully',
+    data: sanitizeUser(createdUser),
+  });
+});
+
+/**
+ * Retrieves all registered users with pagination and optional role/search filters.
+ * Route: GET /users/all
+ * Access: Admin
+ *
+ * @type {import('express').RequestHandler}
+ */
+export const getAllUsers = asyncHandler(async (req, res) => {
+  const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
+  const skip = (page - 1) * limit;
+
+  const filter = {};
+  if (req.query.role && ['customer', 'admin'].includes(req.query.role)) {
+    filter.role = req.query.role;
+  }
+  if (req.query.search && String(req.query.search).trim()) {
+    const keyword = String(req.query.search).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    filter.$or = [
+      { username: { $regex: keyword, $options: 'i' } },
+      { email: { $regex: keyword, $options: 'i' } },
+    ];
+  }
+
+  const [users, total] = await Promise.all([
+    User.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit),
+    User.countDocuments(filter),
+  ]);
+
+  res.status(200).json({
+    success: true,
+    count: users.length,
+    total,
+    page,
+    pages: Math.ceil(total / limit),
+    data: users.map(sanitizeUser),
+  });
+});
+
+/**
+ * Retrieves a single user by ID.
+ * Route: GET /users/:id
+ * Access: Admin
+ *
+ * @type {import('express').RequestHandler}
+ */
+export const getUserById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  assertValidObjectId(id, 'user ID');
+
+  const user = await User.findById(id);
+  if (!user) {
+    throw new ApiError('User not found', 404);
+  }
+
+  res.status(200).json({
+    success: true,
+    data: sanitizeUser(user),
+  });
+});
+
+/**
+ * Updates user data by ID (allowed for the account owner or an admin).
+ * Route: PATCH /users/:id
+ * Access: User (owner) / Admin
+ *
+ * @type {import('express').RequestHandler}
+ */
+export const updateUserById = asyncHandler(async (req, res) => {
+  const requesterId = resolveUserId(req);
+  const { id } = req.params;
+  assertValidObjectId(id, 'user ID');
+
+  const isAdmin = req.user?.role === 'admin';
+  const isOwner = requesterId === String(id);
+
+  if (!isAdmin && !isOwner) {
+    throw new ApiError('You do not have permission to update this user', 403);
+  }
+
+  if (Object.prototype.hasOwnProperty.call(req.body, 'password')) {
+    throw new ApiError('Use the password reset or change-password endpoints to update password', 400);
+  }
+
+  const allowedKeys = isAdmin ? ALLOWED_ADMIN_USER_UPDATE_FIELDS : ALLOWED_PROFILE_FIELDS;
+  const updates = pickAllowedFields(req.body, allowedKeys);
+
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError('At least one valid user field must be provided', 400);
+  }
+
+  if (isAdmin && isOwner && updates.role && updates.role !== req.user.role) {
+    throw new ApiError('You cannot change your own role', 400);
+  }
+
+  const updatedUser = await User.findByIdAndUpdate(
+    id,
+    { $set: updates },
+    { returnDocument: 'after', runValidators: true }
+  );
+
+  if (!updatedUser) {
+    throw new ApiError('User not found', 404);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'User updated successfully',
+    data: sanitizeUser(updatedUser),
+  });
+});
+
+/**
+ * Deletes a user account by ID from the admin panel.
+ * Route: DELETE /users/:id
+ * Access: Admin
+ *
+ * @type {import('express').RequestHandler}
+ */
+export const deleteUserById = asyncHandler(async (req, res) => {
+  const requesterId = resolveUserId(req);
+  const { id } = req.params;
+  assertValidObjectId(id, 'user ID');
+
+  if (requesterId === String(id)) {
+    throw new ApiError('You cannot delete your own account', 400);
+  }
+
+  const deletedUser = await User.findByIdAndDelete(id);
+  if (!deletedUser) {
+    throw new ApiError('User not found', 404);
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'User deleted successfully',
   });
 });

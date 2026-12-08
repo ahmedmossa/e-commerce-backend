@@ -18,33 +18,33 @@ const otpSendLimiter = rateLimit({
 });
 
 
-const userRouters = express.Router();
+const authRoutes = express.Router();
 // REGISTER
-userRouters.post('/auth/register/send-otp',validate(registerValidation), otpSendLimiter,  Register)
+authRoutes.post('/register/send-otp',validate(registerValidation), otpSendLimiter,  Register)
 
 // OTP 
-userRouters.post('/auth/verify-otp', validate(verifyOTP_register_Validation), Verify_OTP);
+authRoutes.post('/verify-otp', validate(verifyOTP_register_Validation), Verify_OTP);
 
 // login
-userRouters.post('/auth/login', validate(loginValidation), Login)
+authRoutes.post('/login', validate(loginValidation), Login)
 
 // Me
-userRouters.get("/auth/me", Auth, GET_me)
+authRoutes.get("/me", Auth, GET_me)
 
 // logOut
-userRouters.delete("/auth/logout", Auth, LogOut)
+authRoutes.post("/logout", Auth, LogOut)
 
 // forgetPassword
-userRouters.post("/auth/forgotpassword/send-otp",validate(forgotPasswordValidation), otpSendLimiter,  forgotPassword_sendOTP)
+authRoutes.post("/forgot-password/send-otp",validate(forgotPasswordValidation), otpSendLimiter,  forgotPassword_sendOTP)
 
 // set a new password
-userRouters.post("/auth/forgotpassword/verify-otp", validate(forgotPasswordValidation_verifyOTP), forgotPassword_verifyOTP)
+authRoutes.post("/forgot-password/verify-otp", validate(forgotPasswordValidation_verifyOTP), forgotPassword_verifyOTP)
 
 // changePassword - sendOTP
-userRouters.post("/auth/change-password/send-otp",Auth, validate(changePasswordValidation), otpSendLimiter, changePassword_sendOTP)
+authRoutes.post("/change-password/send-otp",Auth, validate(changePasswordValidation), otpSendLimiter, changePassword_sendOTP)
 
 // changePassword - verifyOTP
-userRouters.patch("/auth/change-password/verify-otp",Auth, validate(changePassword_OTP_Validation), changePassword_verifyOTP)
+authRoutes.patch("/change-password/verify-otp",Auth, validate(changePassword_OTP_Validation), changePassword_verifyOTP)
 
 
-export default userRouters;
+export default authRoutes;

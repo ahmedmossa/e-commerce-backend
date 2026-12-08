@@ -35,25 +35,33 @@ const upload = multer({
     files:5,
   },
 });
+const uploadMixOfImages = upload.fields([
+  { name: 'imageCover', maxCount: 1 },
+  { name: 'images', maxCount: 5 },
+]);
 
 const validateImageContent = async (req, res, next) => {
   try {
-    if (!req.file) {
-      return next();
+    const files = [
+      ...(req.file ? [req.file] : []),
+      ...Object.values(req.files || {}).flat(),
+    ];
+
+    for (const file of files) {
+      const detectedType = await fileTypeFromBuffer(file.buffer);
+
+      if (
+        !detectedType ||
+        !allowedMimeTypes.includes(detectedType.mime) ||
+        detectedType.mime !== file.mimetype
+      ) {
+        return next(new Error("Invalid image content"));
+      }
+
+      file.detectedMimeType = detectedType.mime;
+
+     await sharp(file.buffer).rotate().toBuffer();
     }
-
-    const detectedType = await fileTypeFromBuffer(req.file.buffer);
-
-   if (
-  !detectedType ||
-  !allowedMimeTypes.includes(detectedType.mime) ||
-  detectedType.mime !== req.file.mimetype
-) {
-  return next(new Error("Invalid image content"));
-}
-
-    req.file.detectedMimeType = detectedType.mime;
-    await sharp(req.file.buffer).metadata();
 
     next();
   } catch (error) {
@@ -61,5 +69,5 @@ const validateImageContent = async (req, res, next) => {
   }
 };
 
-export { validateImageContent };
+export { validateImageContent,uploadMixOfImages };
 export default upload;

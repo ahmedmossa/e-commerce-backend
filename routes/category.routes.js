@@ -9,6 +9,7 @@
  * ============================================================================
  */
 import { Router } from "express";
+import { protect, allowedTo } from '../middlewares/auth.middleware.js';
 
 import {
   createCategory,

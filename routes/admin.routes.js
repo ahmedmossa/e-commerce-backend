@@ -1,33 +1,60 @@
+/**
+ * ============================================================================
+ * File: routes/admin.routes.js
+ * Track: Track 10 - Analytics & Admin Dashboard
+ * Owner: Eithar Ahmed
+ * Description: Express router for admin dashboard endpoints. Enforces
+ *              authentication, role-based authorization, and input validation
+ *              using express-validator middlewares.
+ * ============================================================================
+ */
 
 import express from 'express';
-import { Auth } from '../middlewares/auth.middleware.js';
-import { adminOnly } from '../middlewares/role.middleware.js';
-import { 
-  getDashboardStats, 
-  getAllUsers, 
+import { protect, allowedTo } from '../middlewares/auth.middleware.js';
+import {
+  mongoIdValidator,
+  getUsersQueryValidator,
+  updateUserRoleValidator,
+  getOrdersQueryValidator,
+  updateOrderStatusValidator,
+} from '../validations/admin.validation.js';
+
+import {
+  getDashboardStats,
+  getAllUsers,
   getUserById,
   updateUser,
   deleteUser,
-  getAllOrders, 
+  getAllOrders,
   getOrderById,
   updateOrderStatus,
-  deleteOrder
+  deleteOrder,
+  getAllCarts,
+  getAllWishlists,
 } from '../controllers/admin.controller.js';
 
 const router = express.Router();
 
-// تأمين المسارات
-router.use(Auth);
-router.use(adminOnly);
+// حماية جميع مسارات لوحة تحكم الأدمن
+router.use(protect, allowedTo('admin'));
 
+// Dashboard
 router.get('/dashboard', getDashboardStats);
-router.get('/users', getAllUsers);
-router.get('/users/:id', getUserById);
-router.patch('/users/:id', updateUser);
-router.delete('/users/:id', deleteUser);
-router.get('/orders', getAllOrders);
-router.get('/orders/:id', getOrderById);
-router.patch('/orders/:id/status', updateOrderStatus);
-router.delete('/orders/:id', deleteOrder);
+
+// Users Management
+router.get('/users', getUsersQueryValidator, getAllUsers);
+router.get('/users/:id', mongoIdValidator, getUserById);
+router.patch('/users/:id', updateUserRoleValidator, updateUser);
+router.delete('/users/:id', mongoIdValidator, deleteUser);
+
+// Orders Management
+router.get('/orders', getOrdersQueryValidator, getAllOrders);
+router.get('/orders/:id', mongoIdValidator, getOrderById);
+router.patch('/orders/:id/status', updateOrderStatusValidator, updateOrderStatus);
+router.delete('/orders/:id', mongoIdValidator, deleteOrder);
+
+// Carts & Wishlists
+router.get('/carts', getAllCarts);
+router.get('/wishlists', getAllWishlists);
 
 export default router;
