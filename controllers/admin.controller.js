@@ -11,7 +11,8 @@
  */
 
 import User from '../models/User.model.js';
-import Order from '../models/Order.model.js';
+import Order, { OrderStatuses, AllowedStatusTransitions } from '../models/Order.model.js';
+import Product from '../models/Product.model.js';
 import Cart from '../models/Cart.model.js';
 import Wishlist from '../models/Wishlist.model.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -57,11 +58,11 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
 
   // 3. عدد الطلبات + إحصائيات الحالات
   const totalOrders = await Order.countDocuments();
-  
+
   const orderCountsResult = await Order.aggregate([
     { $group: { _id: '$status', count: { $sum: 1 } } }
   ]);
-  
+
   const orderStatusCounts = {};
   orderCountsResult.forEach(item => {
     orderStatusCounts[item._id] = item.count;
@@ -107,7 +108,7 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
     .populate({ path: 'user', select: 'username email', strictPopulate: false });
 
   // 7. عدد العملاء
-  const totalCustomers = await User.countDocuments({ role: 'customer' }); 
+  const totalCustomers = await User.countDocuments({ role: 'customer' });
 
   res.status(200).json({
     success: true,
@@ -176,7 +177,7 @@ export const updateUser = asyncHandler(async (req, res, next) => {
   const user = await User.findByIdAndUpdate(
     req.params.id,
     { role },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).select('-password');
 
   if (!user) {
@@ -192,7 +193,7 @@ export const deleteUser = asyncHandler(async (req, res, next) => {
   if (req.params.id === req.user._id.toString()) {
     throw new ApiError('You cannot delete yourself', 400);
   }
-  
+
   const user = await User.findByIdAndDelete(req.params.id);
   if (!user) {
     throw new ApiError('User not found', 404);
@@ -236,7 +237,7 @@ export const getAllOrders = asyncHandler(async (req, res, next) => {
 export const getOrderById = asyncHandler(async (req, res, next) => {
   const order = await Order.findById(req.params.id)
     .populate({ path: 'user', select: 'username email', strictPopulate: false });
-  
+
   if (!order) {
     throw new ApiError('Order not found', 404);
   }
@@ -247,21 +248,62 @@ export const getOrderById = asyncHandler(async (req, res, next) => {
 // @route   PATCH /admin/orders/:id/status
 // @access  Admin
 export const updateOrderStatus = asyncHandler(async (req, res, next) => {
-  const { status } = req.body;
-  
-  const order = await Order.findByIdAndUpdate(
-    req.params.id,
-    { status },
-    { new: true, runValidators: true }
-  );
-  
+  const { status, adminNote } = req.body;
+
+  const order = await Order.findById(req.params.id);
   if (!order) {
     throw new ApiError('Order not found', 404);
   }
-  
+
+  const oldStatus = order.status;
+
+  if (status !== undefined) {
+    if (!OrderStatuses.includes(status)) {
+      throw new ApiError('Invalid order status', 400);
+    }
+
+    if (
+      status !== oldStatus &&
+      !AllowedStatusTransitions[oldStatus]?.includes(status)
+    ) {
+      throw new ApiError(
+        `Cannot change order status from ${oldStatus} to ${status}`,
+        400
+      );
+    }
+
+    if (status !== oldStatus) {
+      order.status = status;
+
+      if (status === 'cancelled') {
+        order.cancelledAt = new Date();
+        for (const item of order.items || []) {
+          await Product.updateOne(
+            { _id: item.product },
+            { $inc: { stock: item.quantity } }
+          );
+        }
+      }
+
+      if (status === 'delivered') {
+        order.deliveredAt = new Date();
+        if (order.paymentMethod === 'cash' && order.paymentStatus === 'pending') {
+          order.paymentStatus = 'paid';
+          order.paidAt = new Date();
+        }
+      }
+    }
+  }
+
+  if (adminNote !== undefined) {
+    order.adminNote = adminNote;
+  }
+
+  await order.save();
+
   res.status(200).json({
     success: true,
-    message: `Status updated to ${status}`,
+    message: `Status updated to ${order.status}`,
     data: order
   });
 });

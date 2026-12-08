@@ -69,7 +69,33 @@ const assertValidId = (id) => {
   }
 };
 
+let transactionsSupported = null;
+
+const isUnsupportedTransactionError = (error) => {
+  const message = String(error?.message || "");
+  const causeMessage = String(error?.cause?.message || "");
+  const originalMessage = String(error?.originalError?.message || "");
+  return (
+    error?.code === 20 ||
+    error?.cause?.code === 20 ||
+    error?.originalError?.code === 20 ||
+    message.includes(
+      "Transaction numbers are only allowed on a replica set member or mongos"
+    ) ||
+    causeMessage.includes(
+      "Transaction numbers are only allowed on a replica set member or mongos"
+    ) ||
+    originalMessage.includes(
+      "Transaction numbers are only allowed on a replica set member or mongos"
+    )
+  );
+};
+
 const withTransaction = async (callback) => {
+  if (transactionsSupported === false) {
+    return callback(null);
+  }
+
   const session = await mongoose.startSession();
 
   try {
@@ -79,20 +105,29 @@ const withTransaction = async (callback) => {
       result = await callback(session);
     });
 
+    transactionsSupported = true;
     return result;
+  } catch (error) {
+    if (isUnsupportedTransactionError(error)) {
+      transactionsSupported = false;
+      return callback(null);
+    }
+    throw error;
   } finally {
     await session.endSession();
   }
 };
+
+const sessionOpts = (session) => (session ? { session } : {});
 
 const getOrCreateCart = async (userId, session) => {
   return Cart.findOneAndUpdate(
     { user: userId },
     { $setOnInsert: { user: userId } },
     {
-      new: true,
+      returnDocument: "after",
       upsert: true,
-      session,
+      ...sessionOpts(session),
     }
   );
 };
@@ -108,8 +143,8 @@ const reserveStock = async (productId, qty, session) => {
       $inc: { stock: -qty },
     },
     {
-      new: true,
-      session,
+      returnDocument: "after",
+      ...sessionOpts(session),
     }
   );
 };
@@ -118,7 +153,7 @@ const changeStock = async (productId, amount, session) => {
   return Product.updateOne(
     { _id: productId },
     { $inc: { stock: amount } },
-    { session }
+    sessionOpts(session)
   );
 };
 
@@ -163,8 +198,9 @@ export const addItem = asyncHandler(async (req, res) => {
     );
 
     if (!product) {
-      const exists = await Product.findById(productId)
-        .session(session);
+      const existsQuery = Product.findById(productId);
+      if (session) existsQuery.session(session);
+      const exists = await existsQuery;
 
       if (!exists || !exists.isActive) {
         throw new ApiError(
@@ -205,7 +241,7 @@ export const addItem = asyncHandler(async (req, res) => {
 
     revalidateCoupon(userCart);
 
-    await userCart.save({ session });
+    await userCart.save(sessionOpts(session));
 
     return userCart;
   });
@@ -226,9 +262,11 @@ export const updateItem = asyncHandler(async (req, res) => {
   const qty = parseQuantity(req.body.quantity);
 
   const cart = await withTransaction(async (session) => {
-    const userCart = await Cart.findOne({
+    const cartQuery = Cart.findOne({
       user: req.user._id,
-    }).session(session);
+    });
+    if (session) cartQuery.session(session);
+    const userCart = await cartQuery;
 
     if (!userCart) {
       throw new ApiError("Cart not found", 404);
@@ -269,7 +307,7 @@ export const updateItem = asyncHandler(async (req, res) => {
 
     revalidateCoupon(userCart);
 
-    await userCart.save({ session });
+    await userCart.save(sessionOpts(session));
 
     return userCart;
   });
@@ -287,9 +325,11 @@ export const removeItem = asyncHandler(async (req, res) => {
   assertValidId(productId);
 
   const cart = await withTransaction(async (session) => {
-    const userCart = await Cart.findOne({
+    const cartQuery = Cart.findOne({
       user: req.user._id,
-    }).session(session);
+    });
+    if (session) cartQuery.session(session);
+    const userCart = await cartQuery;
 
     if (!userCart) {
       throw new ApiError("Cart not found", 404);
@@ -307,7 +347,7 @@ export const removeItem = asyncHandler(async (req, res) => {
 
     revalidateCoupon(userCart);
 
-    await userCart.save({ session });
+    await userCart.save(sessionOpts(session));
 
     await changeStock(
       productId,
@@ -388,9 +428,11 @@ export const removeCoupon = asyncHandler(async (req, res) => {
 
 export const clearCart = asyncHandler(async (req, res) => {
   const cart = await withTransaction(async (session) => {
-    const userCart = await Cart.findOne({
+    const cartQuery = Cart.findOne({
       user: req.user._id,
-    }).session(session);
+    });
+    if (session) cartQuery.session(session);
+    const userCart = await cartQuery;
 
     if (!userCart) {
       throw new ApiError("Cart not found", 404);
@@ -404,7 +446,7 @@ export const clearCart = asyncHandler(async (req, res) => {
     userCart.items = [];
     userCart.coupon = undefined;
 
-    await userCart.save({ session });
+    await userCart.save(sessionOpts(session));
 
     for (const item of items) {
       await changeStock(
