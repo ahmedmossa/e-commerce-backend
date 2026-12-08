@@ -22,7 +22,7 @@ import reviewRouter from './review.routes.js';
 
 const router = express.Router();
 
-// Mount Review Routes (Nested Route)
+// Mount Review Routes (Nested Route) BEFORE admin-only middleware
 router.use('/:productId/reviews', reviewRouter);
 
 // Public Routes
@@ -52,4 +52,3 @@ router.put(
 router.delete('/:id', deleteProductValidator, deleteProduct);
 
 export default router;
-

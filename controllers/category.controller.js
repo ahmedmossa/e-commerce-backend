@@ -14,6 +14,8 @@ import uploadToCloudinary from "../utils/cloudinaryUpload.js";
 import cloudinary from "../config/cloudinary.js";
 import SubCategory from "../models/subCategory.model.js";
 
+const isDuplicateKeyError = (error) =>
+  error?.code === 11000 || error?.cause?.code === 11000;
 
 export const createCategory = async (req, res) => {
   let uploadedImage;
@@ -62,15 +64,11 @@ export const createCategory = async (req, res) => {
       message: "Category created successfully",
       category,
     });
-
   } catch (error) {
-
     // 6. Clean up uploaded image if category creation fails
     if (uploadedImage?.public_id) {
       try {
-        await cloudinary.uploader.destroy(
-          uploadedImage.public_id
-        );
+        await cloudinary.uploader.destroy(uploadedImage.public_id);
       } catch (cleanupError) {
         console.error(
           "Failed to clean up uploaded image:",
@@ -79,7 +77,7 @@ export const createCategory = async (req, res) => {
       }
     }
 
-    if (error.code === 11000) {
+    if (isDuplicateKeyError(error)) {
       return res.status(409).json({
         message: "Category name already exists",
       });
@@ -90,7 +88,7 @@ export const createCategory = async (req, res) => {
     });
   }
 };
-//////////
+
 export const getAllCategories = async (req, res) => {
   try {
     const categories = await Category.find();
@@ -99,25 +97,25 @@ export const getAllCategories = async (req, res) => {
       message: "Categories fetched successfully",
       categories,
     });
-  }
-   catch (error) {
+  } catch (error) {
     return res.status(500).json({
       message: "Failed to fetch categories",
       error: error.message,
     });
   }
 };
+
 export const getCategoryById = async (req, res) => {
   try {
-   const { id } = req.params;
+    const { id } = req.params;
 
-if (!mongoose.isValidObjectId(id)) {
-  return res.status(400).json({
-    message: "Invalid category ID",
-  });
-}
+    if (!mongoose.isValidObjectId(id)) {
+      return res.status(400).json({
+        message: "Invalid category ID",
+      });
+    }
 
-const category = await Category.findById(id);
+    const category = await Category.findById(id);
 
     if (!category) {
       return res.status(404).json({
@@ -136,8 +134,10 @@ const category = await Category.findById(id);
     });
   }
 };
-////////////////////
+
 export const updateCategory = async (req, res) => {
+  let newPublicId;
+
   try {
     const { id } = req.params;
 
@@ -155,71 +155,81 @@ export const updateCategory = async (req, res) => {
       });
     }
 
-   
-const { name, description } = req.body;
-if (name !== undefined) {
-if (typeof name !== "string" || !name.trim()) {
-return res.status(400).json({
-message: "Category name must be a non-empty string",
-});
-}
-category.name = name.trim();
-}
-if (description !== undefined) {
-category.description = description;
-}
-
+    const { name, description } = req.body;
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) {
+        return res.status(400).json({
+          message: "Category name must be a non-empty string",
+        });
+      }
+      category.name = name.trim();
+    }
+    if (description !== undefined) {
+      category.description = description;
+    }
 
     let oldPublicId;
 
-  
-let newPublicId;
-if (req.file) {
-const image = await uploadToCloudinary(
-req.file.buffer,
-"categories"
-);
-if (!image?.url || !image?.public_id) {
-return res.status(500).json({
-message: "Image upload failed",
-});
-}
-newPublicId = image.public_id;
-oldPublicId = category.image?.public_id;
-category.image = {
-url: image.url,
-public_id: image.public_id,
-};
-}
-try {
-await category.save();
-} catch (error) {
-if (newPublicId) {
-await cloudinary.uploader.destroy(newPublicId);
-}
-throw error;
-}
-if (oldPublicId) {
-try {
-await cloudinary.uploader.destroy(oldPublicId);
-} catch (error) {
-console.error("Failed to delete old category image:", error);
-}
-}
+    if (req.file) {
+      const image = await uploadToCloudinary(
+        req.file.buffer,
+        "categories"
+      );
+      if (!image?.url || !image?.public_id) {
+        return res.status(500).json({
+          message: "Image upload failed",
+        });
+      }
+      newPublicId = image.public_id;
+      oldPublicId = category.image?.public_id;
+      category.image = {
+        url: image.url,
+        public_id: image.public_id,
+      };
+    }
+
+    await category.save();
+
+    if (oldPublicId) {
+      try {
+        await cloudinary.uploader.destroy(oldPublicId);
+      } catch (cleanupError) {
+        console.error(
+          "Failed to delete old category image:",
+          cleanupError
+        );
+      }
+    }
 
     return res.status(200).json({
       message: "Category updated successfully",
       category,
     });
   } catch (error) {
+    if (newPublicId) {
+      try {
+        await cloudinary.uploader.destroy(newPublicId);
+      } catch (cleanupError) {
+        console.error(
+          "Failed to clean up newly uploaded category image:",
+          cleanupError
+        );
+      }
+    }
+
+    if (isDuplicateKeyError(error)) {
+      return res.status(409).json({
+        message: "Category name already exists",
+      });
+    }
+
     return res.status(500).json({
       message: "Failed to update category",
       error: error.message,
     });
   }
 };
-/////////////////////////////////////////////////////////////
-//delete
+
 export const deleteCategory = async (req, res) => {
   try {
     const { id } = req.params;
@@ -276,7 +286,6 @@ export const deleteCategory = async (req, res) => {
     return res.status(200).json({
       message: "Category deleted successfully",
     });
-
   } catch (error) {
     return res.status(500).json({
       message: "Failed to delete category",

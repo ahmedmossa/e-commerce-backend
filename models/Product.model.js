@@ -137,15 +137,14 @@ const productSchema = new mongoose.Schema(
 );
 
 // Mongoose Pre-save hook to generate slug automatically from name
-productSchema.pre('save', function (next) {
+productSchema.pre('save', async function () {
   if (this.isModified('name')) {
     this.slug = slugify(this.name, { lower: true, strict: true });
   }
-  next();
 });
 
 // Keep slug in sync on query updates when name is updated
-productSchema.pre('findOneAndUpdate', function (next) {
+productSchema.pre('findOneAndUpdate', async function () {
   const update = this.getUpdate();
   const nextName = update?.$set?.name ?? update?.name;
 
@@ -157,8 +156,6 @@ productSchema.pre('findOneAndUpdate', function (next) {
       update.slug = generatedSlug;
     }
   }
-
-  next();
 });
 
 // Create indexes for product queries

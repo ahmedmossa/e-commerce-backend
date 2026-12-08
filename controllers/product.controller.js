@@ -159,7 +159,7 @@ export const updateProduct = asyncHandler(async (req, res, next) => {
     req.params.id,
     updatePayload,
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     }
   );

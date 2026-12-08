@@ -48,22 +48,22 @@ reviewSchema.statics.calcAverageRating = async function (productId) {
     {
       $group: {
         _id: '$product',
-        nRating: { $sum: 1 },
-        avgRating: { $avg: '$rating' },
+        numReviews: { $sum: 1 },
+        averageRating: { $avg: '$rating' },
       },
     },
   ]);
 
   if (stats.length > 0) {
-    const avg = Math.min(5, Math.max(0, Math.round(stats[0].avgRating * 10) / 10));
+    const avg = Math.min(5, Math.max(0, Math.round(stats[0].averageRating * 10) / 10));
     await Product.findByIdAndUpdate(productId, {
-      ratingsQuantity: stats[0].nRating,
-      ratingsAverage: avg,
+      numReviews: stats[0].numReviews,
+      averageRating: avg,
     });
   } else {
     await Product.findByIdAndUpdate(productId, {
-      ratingsQuantity: 0,
-      ratingsAverage: 0,
+      numReviews: 0,
+      averageRating: 0,
     });
   }
 };
