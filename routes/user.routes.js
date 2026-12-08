@@ -13,7 +13,7 @@
 
 import express from 'express';
 import authMiddleware, { allowedTo } from '../middlewares/auth.middleware.js';
-import validate from '../middlewares/validator.middleware.js';
+import { validate } from '../middlewares/validator.middleware.js';
 import {
   getProfile,
   updateProfile,

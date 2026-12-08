@@ -188,7 +188,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $set: updates },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!updatedUser) {
@@ -263,7 +263,7 @@ export const addAddress = asyncHandler(async (req, res) => {
   const updatedUser = await User.findByIdAndUpdate(
     userId,
     { $push: { addresses: { ...payload, isDefault: makeDefault } } },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).select('addresses');
 
   if (!updatedUser) {
@@ -320,7 +320,7 @@ export const updateAddress = asyncHandler(async (req, res) => {
   const updatedUser = await User.findOneAndUpdate(
     { _id: userId, 'addresses._id': addressId },
     { $set: setPayload },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).select('addresses');
 
   if (!updatedUser) {
@@ -368,7 +368,7 @@ export const deleteAddress = asyncHandler(async (req, res) => {
   const pulledUser = await User.findByIdAndUpdate(
     userId,
     { $pull: { addresses: { _id: addressId } } },
-    { new: true }
+    { returnDocument: 'after' }
   ).select('addresses');
 
   if (!pulledUser) {
@@ -524,7 +524,7 @@ export const updateUserById = asyncHandler(async (req, res) => {
   const updatedUser = await User.findByIdAndUpdate(
     id,
     { $set: updates },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
 
   if (!updatedUser) {

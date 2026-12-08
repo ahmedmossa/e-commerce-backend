@@ -17,11 +17,12 @@ const userSchema = mongoose.Schema({
         type: String,
         required: true,
         trim: true,
+        select: false,
     },
     phone: {
         type: String,
         trim: true,
-        default:null,
+        default: null,
     },
     avatar: {
         type: String,
@@ -34,24 +35,49 @@ const userSchema = mongoose.Schema({
     },
     addresses: [
         {
+            label: {
+                type: String,
+                trim: true,
+            },
+            fullName: {
+                type: String,
+                trim: true,
+            },
+            phone: {
+                type: String,
+                trim: true,
+            },
             country: {
                 type: String,
+                trim: true,
             },
             city: {
                 type: String,
+                trim: true,
             },
             street: {
                 type: String,
+                trim: true,
+            },
+            address: {
+                type: String,
+                trim: true,
             },
             building: {
-                type: String
+                type: String,
+                trim: true,
             },
             postalCode: {
                 type: String,
+                trim: true,
+            },
+            isDefault: {
+                type: Boolean,
+                default: false,
             },
             defaultAddress: {
-                type: Boolean
-            }
+                type: Boolean,
+            },
         }
     ],
     wishlist: [
@@ -68,32 +94,37 @@ const userSchema = mongoose.Schema({
         type: String,
         default: null
     },
-
     resetPasswordExpire: {
         type: Date,
         default: null
     },
-
     tokens: [{
         type: String
     }]
-})
+});
 
 userSchema.pre('save', async function () {
     const user = this;
     if (user.isModified('password') && !this.$locals.passwordAlreadyHashed) {
-        user.password = await bcryptjs.hash(user.password, 10)
+        user.password = await bcryptjs.hash(user.password, 10);
     }
-})
+});
+
+userSchema.methods.comparePassword = async function (enteredPassword) {
+    if (!this.password) {
+        return false;
+    }
+    return bcryptjs.compare(enteredPassword, this.password);
+};
 
 userSchema.methods.toJSON = function () {
-    const userObj = this.toObject()
-    delete userObj.password
-    delete userObj.resetPasswordToken
-    delete userObj.resetPasswordExpire
-    delete userObj.tokens
-    return userObj
-}
+    const userObj = this.toObject();
+    delete userObj.password;
+    delete userObj.resetPasswordToken;
+    delete userObj.resetPasswordExpire;
+    delete userObj.tokens;
+    return userObj;
+};
 
-const User = mongoose.model('User', userSchema)
+const User = mongoose.model('User', userSchema);
 export default User;
