@@ -45,6 +45,15 @@ const productSchema = new mongoose.Schema(
     discountPrice: {
       type: Number,
       min: [0, 'Discounted price cannot be negative'],
+      validate: {
+        validator(val) {
+          if (val === undefined || val === null) return true;
+          const basePrice =
+            this.price !== undefined ? this.price : this.getUpdate?.()?.$set?.price ?? this.getUpdate?.()?.price;
+          return typeof basePrice === 'number' ? val <= basePrice : true;
+        },
+        message: 'Discount price cannot exceed regular price',
+      },
     },
 
     stock: {
@@ -95,9 +104,9 @@ const productSchema = new mongoose.Schema(
 
     averageRating: {
       type: Number,
-      min: [1, 'Rating must be at least 1'],
+      min: [0, 'Rating cannot be negative'],
       max: [5, 'Rating cannot exceed 5'],
-      default: 1,
+      default: 0,
     },
 
     numReviews: {
@@ -135,8 +144,26 @@ productSchema.pre('save', function (next) {
   next();
 });
 
-// Create an index for product price and averageRating
+// Keep slug in sync on query updates when name is updated
+productSchema.pre('findOneAndUpdate', function (next) {
+  const update = this.getUpdate();
+  const nextName = update?.$set?.name ?? update?.name;
+
+  if (nextName) {
+    const generatedSlug = slugify(nextName, { lower: true, strict: true });
+    if (update.$set) {
+      update.$set.slug = generatedSlug;
+    } else {
+      update.slug = generatedSlug;
+    }
+  }
+
+  next();
+});
+
+// Create indexes for product queries
 productSchema.index({ price: 1, averageRating: -1 });
+productSchema.index({ category: 1, isActive: 1 });
 
 // Export Product Model
 const Product = mongoose.model('Product', productSchema);
