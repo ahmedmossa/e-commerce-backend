@@ -52,6 +52,10 @@ const connectDB = async () => {
 
   registerConnectionEvents();
 
+  if (mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) {
+    return mongoose;
+  }
+  
   try {
     const conn = await mongoose.connect(uri.trim());
     console.log(`MongoDB Connected: ${conn.connection.host}`);
