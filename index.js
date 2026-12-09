@@ -135,6 +135,12 @@ app.get('/api-docs', (req, res) => {
     <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
     <style>
       body { margin: 0; background: #fafafa; }
+      .swagger-ui .info .link,
+      .swagger-ui .info a {
+        font-size: 11px !important;
+        color: #6b7280 !important;
+        font-weight: 400 !important;
+      }
     </style>
   </head>
   <body>
