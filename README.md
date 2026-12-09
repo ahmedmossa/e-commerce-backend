@@ -115,7 +115,7 @@ sequenceDiagram
             DB-->>API: Mark paymentStatus paid/succeeded & log event
             API-->>S: 200 OK
         else Payment failed
-            DB-->>API: Mark paymentStatus failed & log event (order stays pending/cancellable; stock restored if cancelled)
+            DB-->>API: Mark paymentStatus failed & log event (order stays pending/cancellable - stock restored if cancelled)
             API-->>S: 200 OK
         end
     end
