@@ -42,9 +42,10 @@
 
 ## 2. Key Engineering Highlights & Recent Hardening
 
-### Architecture & Query Pipeline
+### Architecture, Serverless Compatibility & Query Pipeline
 
 * Layered **Routes -> Middleware -> Controllers -> Models** architecture with centralized error handling (`ApiError`, `asyncHandler`, and global error middleware).
+* Dual local and Vercel Serverless readiness configured via `vercel.json`, `server.js` (`ensureDatabaseConnected` and graceful shutdown handling), and `config/db.js` (`connectDB` and `disconnectDB` with connection lifecycle listeners).
 * Reusable `ApiFeatures` utility for filtering, sorting, field projection, keyword search, and pagination.
 
 ### Security & User Schema Hardening
@@ -166,7 +167,12 @@ erDiagram
 ecommerce-api/
 ├── config/                  # DB connection, Cloudinary & Stripe setup
 ├── controllers/             # Domain controllers and request handlers
-├── docs/                    # Architecture guide and team governance docs
+├── docs/                    # Architecture guide, testing guides & governance docs
+│   ├── README.md            # Testing & QA documentation index
+│   ├── API-Testing.md       # Mounted API routes & expected HTTP behavior
+│   ├── Integration-Testing.md # Cross-module integration scenarios & isolation notes
+│   ├── PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md
+│   └── TEAM_WORKFLOW_AND_GOVERNANCE.md
 ├── middlewares/             # Auth, role, upload, validation & error middlewares
 ├── models/                  # Mongoose models, hooks, methods & virtuals
 ├── routes/                  # Modular Express route files
@@ -178,7 +184,8 @@ ecommerce-api/
 ├── utils/                   # ApiError, asyncHandler, ApiFeatures, JWT, OTP, mail & media utils
 ├── validations/             # Request validation schemas
 ├── index.js                 # Express middleware pipeline and route mounting
-├── server.js                # Entry point and server startup
+├── server.js                # Entry point, DB guard & server startup
+├── vercel.json              # Vercel deployment configuration
 ├── jest.config.js           # Jest test runner configuration
 ├── .env.example             # Sample environment configuration
 └── package.json             # Project dependencies and npm scripts
@@ -312,9 +319,8 @@ npm test
 
 * **Modular Track Ownership:** Work is divided across 11 tracks so each module has clear domain responsibility.
 * **Feature Branches & PRs:** Changes are developed on `feature/*` branches and reviewed via Pull Requests.
-- **Centralized Integration (`develop`):** All 11 feature tracks were integrated into `develop`, hardened across modules, and verified with `npm test` (`41/41` passing).
-- **Completed Release Promotion (`staging` -> `main`):** The verified integration build was promoted through `staging` and released on `main` as the completed production-ready baseline.
-
+* **Centralized Integration (`develop`):** All 11 feature tracks were integrated into `develop`, hardened across modules, and verified with `npm test` (`41/41` passing).
+* **Completed Release Promotion (`develop` -> `staging` -> `main`):** Verified changes on develop are promoted through `staging` to `main` for release and deployment.
 ---
 
 ## 11. Contributors & Track Ownership
@@ -339,5 +345,8 @@ npm test
 
 * [Project Architecture & Technical Guide](./docs/PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md)
 * [Team Workflow & Governance](./docs/TEAM_WORKFLOW_AND_GOVERNANCE.md)
+* [Testing & Quality Assurance Documentation Index](./docs/README.md)
+* [API Testing Guide](./docs/API-Testing.md)
+* [Integration Testing Guide](./docs/Integration-Testing.md)
 
 ---

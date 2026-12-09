@@ -26,18 +26,16 @@
 
 The backend follows a modular **Model–Controller–Routes** architecture on Node.js (`"type": "module"`) and Express.js, backed by MongoDB and Mongoose.
 
-### Boot & Middleware Pipeline (`server.js` -> `index.js`)
+### Boot & Middleware Pipeline (`server.js` -> `index.js` -> `config/db.js`)
 
-1. `server.js` loads environment configuration, connects to MongoDB, and starts the HTTP server on `process.env.PORT || 5000`.
+1. `server.js` loads environment configuration, ensures database connectivity via `ensureDatabaseConnected` (`config/db.js`), configures graceful shutdown handling, and starts the HTTP server on `process.env.PORT || 5000` (with `vercel.json` routing requests to `server.js` for Vercel Serverless compatibility).
 2. `index.js` configures the Express pipeline in order:
-* Disables `x-powered-by` and supports optional CORS origin allowlisting via `ALLOWED_ORIGINS`.
-* Mounts `express.raw({ type: 'application/json' })` on `/payment/webhook` before `express.json({ limit: '10kb' })` so raw webhook bodies remain available for Stripe signature verification.
-* Enables `express.urlencoded({ extended: true, limit: '10kb' })` and `morgan('dev')` when `NODE_ENV === 'development'`.
-* Exposes `GET /` and `GET /health`.
-* Mounts domain routers: `/auth`, `/users`, `/products`, `/categories`, `/brands`, `/carts`, `/wishlists`, `/orders`, `/payment`, and `/admin` (`routes/subCategory.routes.js` exists in `routes/`, but is not currently mounted in `index.js`).
-* Forwards unmatched routes to a `404` `ApiError` and delegates errors to `errorMiddleware`.
-
-
+   - Disables `x-powered-by` and supports optional CORS origin allowlisting via `ALLOWED_ORIGINS`.
+   - Mounts `express.raw({ type: 'application/json' })` on `/payment/webhook` before `express.json({ limit: '10kb' })` so raw webhook bodies remain available for Stripe signature verification.
+   - Enables `express.urlencoded({ extended: true, limit: '10kb' })` and `morgan('dev')` when `NODE_ENV === 'development'`.
+   - Exposes `GET /` and `GET /health`.
+   - Mounts domain routers: `/auth`, `/users`, `/products`, `/categories`, `/brands`, `/carts`, `/wishlists`, `/orders`, `/payment`, and `/admin` (`routes/subCategory.routes.js` exists in `routes/`, but is not currently mounted in `index.js`).
+   - Forwards unmatched routes to a `404` `ApiError` and delegates errors to `errorMiddleware`.
 
 ---
 
@@ -58,10 +56,10 @@ The backend follows a modular **Model–Controller–Routes** architecture on No
 
 ### Classification Tags Used Below
 
-* **`New`:** Newly introduced module, model, route, or capability not present in the baseline.
-* **`Extended`:** Expansion of an existing schema, model, or workflow with additional fields or options.
-* **`Hardened`:** Security, validation, state-guard, or reliability strengthening of existing behavior.
-* **`Optimized`:** Query, reuse, or execution efficiency improvement.
+- **`New`:** Newly introduced module, model, route, or capability not present in the baseline.
+- **`Extended`:** Expansion of an existing schema, model, or workflow with additional fields or options.
+- **`Hardened`:** Security, validation, state-guard, or reliability strengthening of existing behavior.
+- **`Optimized`:** Query, reuse, or execution efficiency improvement.
 
 ### 3.1 Baseline Scope vs. Engineering Enhancements & Hardening
 
@@ -73,7 +71,7 @@ The backend follows a modular **Model–Controller–Routes** architecture on No
 | **Stripe PaymentIntent & Webhooks** (`New`, `Hardened`, `Optimized`) | Initiating payments and handling webhook events | Reuses valid `PaymentIntent`s (within 24h and same minor-unit amount) or cancels/replaces them before creating a new intent; logs attempts in `PaymentLog`; mounts raw JSON parser on `/payment/webhook` before `express.json()`; verifies Stripe signatures; and checks `PaymentLog.exists` against `stripeEventId` and `processedStripeEventIds` before recording `stripeEventId` and `processedStripeEventIds`. **Caveat:** Implements sequential duplicate-event checks and event tracking through `PaymentLog`; concurrent identical webhook deliveries or `processedStripeEventIds`-only tracking require atomic event registration (`unique` index on `eventId` / atomic upsert) and dedicated concurrency verification to prevent race conditions | Reduces unnecessary `PaymentIntent` creation and tracks events in `PaymentLog`, while flagging concurrent delivery and sensitive-data review in `rawResponse` for code verification |
 | **Duplicate `409`, Cloudinary Cleanup & Error Normalization** (`Hardened`) | Category/brand and product CRUD with image uploads | Maps duplicate key errors (`code === 11000`) to `409 Conflict`, blocks deleting categories that have subcategories, cleans up Cloudinary images on failed creates or on product/category deletions, and normalizes JSON parse, `CastError`, `ValidationError`, and `MulterError` responses in `errorMiddleware.js`. When replacing images on update, old assets should only be removed *after* new upload and DB persistence succeed, and new uploads must be cleaned up if DB update fails | Returns accurate HTTP status codes and avoids leaking internal stack traces in production; requires verifying cleanup of newly uploaded assets on failed DB updates |
 | **Slug Sync & Review Rating Recalculation** (`Extended`, `Hardened`) | Product CRUD and product reviews | Updates `slug` on `save` and `findOneAndUpdate` when `name` changes, defines `calcAverageRating` and `post('save')` / `post('findOneAndDelete')` hooks on `Review`, and invokes `recalculateProductRatings(productId)` in `review.controller.js`. **Caveat:** Avoid redundant double recalculation when both hooks and controller helpers run, and enforce review ownership or admin privileges on update/delete | Keeps product slugs synchronized with names and recalculates `averageRating` and `numReviews` across review changes |
-| **Query Filtering/Search (`ApiFeatures`) & Automated Tests** (`New`, `Hardened`) | Filtering, sorting, field limiting, search, pagination, and tests | Enforces `ALLOWED_FILTER_FIELDS` and numeric comparison operators (`gte`, `gt`, `lte`, `lt`) in `ApiFeatures.filter()`, escapes regex metacharacters in keyword search across `name`, `description`, and `tags` for products, and and provides a verified 7-suite / 41-test Jest + Supertest suite (`41/41` passing, commit `7abf788`) | Restricts query filters to safe fields/operators and provides automated integration and contract verification |
+| **Query Filtering/Search (`ApiFeatures`) & Automated Tests** (`New`, `Hardened`) | Filtering, sorting, field limiting, search, pagination, and tests | Enforces `ALLOWED_FILTER_FIELDS` and numeric comparison operators (`gte`, `gt`, `lte`, `lt`) in `ApiFeatures.filter()`, escapes regex metacharacters in keyword search across `name`, `description`, and `tags` for products, and provides a verified 7-suite / 41-test Jest + Supertest suite (`41/41` passing, commit `7abf788`) | Restricts query filters to safe fields/operators and provides automated integration and contract verification |
 
 ---
 
@@ -187,12 +185,11 @@ The backend follows a modular **Model–Controller–Routes** architecture on No
 
 ## 9. Automated Test Architecture & Verification
 
-* **Scripts in `package.json`:**
-* `npm start` -> `node server.js`
-* `npm run dev` -> `nodemon server.js`
-* `npm test` -> `node --experimental-vm-modules node_modules/jest/bin/jest.js --detectOpenHandles --forceExit` (`--forceExit` acts as a process-exit safeguard; test data cleanup is handled by test lifecycle helpers, while proper teardown of database connections, servers, and other open resources should remain the preferred approach).
-
-
-* **Verified Test Suite (commit `7abf788`, `2026-12-09`):** `7` test suites and `41/41` passing tests across `tests/audit/contract-audit.test.js` and `tests/integration/*.test.js`, verified prior to release promotion onto `main`.
+- **Scripts in `package.json`:**
+  - `npm start` -> `node server.js`
+  - `npm run dev` -> `nodemon server.js`
+  - `npm test` -> `node --experimental-vm-modules node_modules/jest/bin/jest.js --detectOpenHandles --forceExit` (`--forceExit` acts as a process-exit safeguard; test data cleanup is handled by test lifecycle helpers, while proper teardown of database connections, servers, and other open resources should remain the preferred approach).
+- **Verified Test Suite (commit `7abf788`, `2026-12-09`):** `7` test suites and `41/41` passing tests across `tests/audit/contract-audit.test.js` and `tests/integration/*.test.js`, verified prior to release promotion onto `main`.
+- **Related Testing Guides:** See [Testing & Quality Assurance Documentation Index](./README.md), [API Testing Guide](./API-Testing.md), and [Integration Testing Guide](./Integration-Testing.md).
 
 ---
