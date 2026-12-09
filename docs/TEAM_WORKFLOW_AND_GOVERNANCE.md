@@ -56,7 +56,7 @@ Rather than building a monolithic codebase with overlapping edits across all con
 | **Track 08** | Orders Lifecycle & Status Transitions | `feature/track-08-orders` | **Eng. Omar Abo El Magd** | **Track Owner** — Order schema, checkout and cancellation workflows, stock restoration, and order status transitions |
 | **Track 09** | Stripe Payments & Webhooks | `feature/track-09-payments` | **Eng. Deema Sameh** | **Track Owner** — Stripe `PaymentIntent` creation/reuse, webhook signature verification, duplicate-event checks, and `PaymentLog` tracking |
 | **Track 10** | Admin Dashboard & Oversight Controls | `feature/track-10-admin` | **Eng. Eithar Ahmed** | **Track Owner** — Admin dashboard metrics (`totalRevenue`, `growthRate`, `orderStatusCounts`, `topProducts`, `dailyRevenue`), admin endpoints (`/admin/*`), and validation schemas |
-| **Track 11** | QA Documentation & Automated Testing / Contract Verification | `feature/track-11-testing` (`docs/`) & `develop` (`tests/`) | **Eng. Amani Ibrahim** & **Eng. Ahmed Ibrahim Mossa** | **QA Documentation:** Eng. Amani Ibrahim (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md` on `feature/track-11-testing`). **Automated Testing & Contract Verification:** Eng. Ahmed Ibrahim Mossa (`tests/` integrated on `develop`) |
+| **Track 11** | **QA & Manual Endpoint Audit:** Eng. Amani Ibrahim (manual endpoint and cross-track audit notes). | **Automated Integration & Contract Verification:** Eng. Ahmed Ibrahim Mossa (Jest + Supertest suite under `tests/` integrated on `main`)
 
 ### Ownership Reassignment Record
 
@@ -99,7 +99,7 @@ Contributions are recorded according to the documented scope of each engineer's 
 
 
 * **Eng. Amani Ibrahim (Track 05 — Products & Reviews; Track 11 — QA Documentation):**
-    * *Core Delivery & Verification:* Delivered product CRUD, query integration, and review endpoints on `feature/track-05-products`, and authored QA audit documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`) on `feature/track-11-testing`.
+    * *Core Delivery & Verification:* Delivered product CRUD, query integration, and review endpoints on `feature/track-05-products`, and conducted manual endpoint and cross-track QA auditing across Tracks 01–10.
 
 
 * **Eng. Rahma Shoaib (Track 06 — Shopping Cart & Coupons):**
@@ -181,6 +181,5 @@ flowchart LR
     * [README.md](../README.md) — Main project entry point covering overview, setup instructions, architecture summary, API entry points, and team introduction.
     * [PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md](./PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md) — Technical reference covering architecture, baseline scope vs. engineering enhancements, schemas, endpoints, security, and automated verification.
     * [TEAM_WORKFLOW_AND_GOVERNANCE.md](./TEAM_WORKFLOW_AND_GOVERNANCE.md) — Organizational reference covering team charter, track ownership, ownership reassignment, member contributions, meeting/reporting governance, Git workflow, and release management.
-    * *(Note: `README.md` at the repository root is the project entry point, while `docs/README.md` is the separate Track 11 QA documentation index; `docs/PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md` and `docs/TEAM_WORKFLOW_AND_GOVERNANCE.md` are stored under `docs/`.)*
-
+    * *(Note: `README.md` at the repository root serves as the main project entry point, while `docs/PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md` and `docs/TEAM_WORKFLOW_AND_GOVERNANCE.md` provide the full technical and governance documentation under `docs/`.)*
 ---
