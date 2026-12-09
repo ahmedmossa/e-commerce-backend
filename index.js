@@ -4,7 +4,8 @@
  * Track: Track 01 - Infrastructure & Core Setup
  * Owner: Ahmed Ibrahim Mossa (Team Leader)
  * Description: Express application configuration, global middlewares, Stripe
- *              webhook raw body handling, health endpoint, feature route
+ *              webhook raw body handling, health endpoint, interactive
+ *              OpenAPI/Swagger docs (/openapi.json & /api-docs), feature route
  *              mounting aligned with Academy docs & Swagger, 404 handler, and
  *              centralized error handler.
  * ============================================================================
@@ -27,6 +28,10 @@ import wishlistRoutes from './routes/wishlist.routes.js';
 import orderRoutes from './routes/order.routes.js';
 import paymentRoutes from './routes/payment.routes.js';
 import adminRoutes from './routes/admin.routes.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
 
 const app = express();
 
@@ -94,6 +99,64 @@ app.get('/health', (req, res) => {
     uptime: process.uptime(),
   });
 });
+
+// ============================================================================
+// 3.5 Interactive OpenAPI / Swagger Documentation (Core Team 6)
+// ============================================================================
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const openApiPath = path.join(__dirname, 'docs', 'openapi.json');
+
+let cachedOpenApiSpec = null;
+const getOpenApiSpec = () => {
+  if (!cachedOpenApiSpec) {
+    const rawSpec = fs.readFileSync(openApiPath, 'utf8');
+    cachedOpenApiSpec = JSON.parse(rawSpec);
+  }
+  return cachedOpenApiSpec;
+};
+
+app.get('/openapi.json', (req, res, next) => {
+  try {
+    return res.status(200).json(getOpenApiSpec());
+  } catch (err) {
+    return next(new ApiError('OpenAPI specification not available', 500));
+  }
+});
+
+app.get('/api-docs', (req, res) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Core Team 6 — E-Commerce API Swagger Docs</title>
+    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
+    <style>
+      body { margin: 0; background: #fafafa; }
+    </style>
+  </head>
+  <body>
+    <div id="swagger-ui"></div>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
+    <script>
+      window.onload = () => {
+        window.ui = SwaggerUIBundle({
+          url: '/openapi.json',
+          dom_id: '#swagger-ui',
+          deepLinking: true,
+          persistAuthorization: true,
+          presets: [SwaggerUIBundle.presets.apis, SwaggerUIStandalonePreset],
+          layout: 'BaseLayout'
+        });
+      };
+    </script>
+  </body>
+</html>`);
+});
+
 
 // ============================================================================
 // 4. Feature Routes Mounting (Aligned with Academy & Swagger Contracts)
