@@ -232,6 +232,18 @@ npm start
 npm test
 
 ```
+## Live Production Deployment
+
+- **Production Base URL:** [https://e-commerce-backend-bay-xi.vercel.app](https://e-commerce-backend-bay-xi.vercel.app)
+- **Health Check Endpoint:** [https://e-commerce-backend-bay-xi.vercel.app/health](https://e-commerce-backend-bay-xi.vercel.app/health)
+- **Hosting Platform:** Vercel (Serverless Express Entry)
+- **Database:** MongoDB Atlas (Production Cluster)
+
+### Quick Verification
+
+```bash
+curl [https://e-commerce-backend-bay-xi.vercel.app/health](https://e-commerce-backend-bay-xi.vercel.app/health)
+```
 
 For local Stripe webhook testing, forward events using the Stripe CLI to `http://localhost:5000/payment/webhook` with `STRIPE_WEBHOOK_SECRET` configured in `.env`.
 
