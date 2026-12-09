@@ -42,11 +42,11 @@ Rather than building a monolithic codebase with overlapping edits across all con
 
 ## 2. Team Structure, Active Roster & Ownership Reassignment
 
-**Core Team 6** comprises **9 active engineers** covering **11 engineering tracks**, with specific tracks having shared or multi-part scopes. In the table below, `Feature Branch` reflects the primary branch associated with the track (note that Track 11 QA documentation resides on `feature/track-11-testing`, while the automated Jest + Supertest suite resides under `tests/` on `develop`):
+**Core Team 6** comprises **9 active engineers** covering **11 engineering tracks**, with specific tracks having shared or multi-part scopes. In the table below, `Feature Branch` reflects the primary branch associated with the track:
 
 | Track | Domain / Scope | Feature Branch | Primary Owner | Ownership & Deliverables |
 | --- | --- | --- | --- | --- |
-| **Track 01** | Core Infrastructure, DB, Middlewares & `ApiFeatures` | `feature/track-01-infra` | **Eng. Ahmed Ibrahim Mossa** | **Team Lead & Integration Architect** — Express pipeline (`server.js` / `index.js`), DB setup, error/validation middlewares, authentication infrastructure & authorization middleware, `ApiFeatures`, PR reviews, `develop` stabilization & release coordination |
+| **Track 01** | Core Infrastructure, DB, Serverless Deployment, Middlewares & `ApiFeatures` | `feature/track-01-infra` | **Eng. Ahmed Ibrahim Mossa** | **Team Lead & Integration Architect** — Express pipeline (`server.js` / `index.js`), Vercel deployment config (`vercel.json`), DB connection reuse & graceful shutdown (`config/db.js`), error/validation/auth middlewares, `ApiFeatures`, PR reviews, `develop` stabilization & release coordination |
 | **Track 02** | Authentication Business Flows & Account Lifecycle | `feature/track-02-auth` | **Eng. Ahmed Samir** | **Track Owner** — Registration OTP flows, account verification, login/logout, password recovery & authenticated password change via OTP |
 | **Track 03** | User Profile, Shipping Address Book & User CRUD | `feature/track-03-profile` | **Eng. Ahmed Ibrahim Mossa** | **Track Owner** — User profile management, extended shipping address book, address validation, `isDefault` normalization, and `/users` management endpoints |
 | **Track 04** | Media Upload (`Cloudinary`), Categories, SubCategories & Brands | `feature/track-04-media` | **Eng. Mohamed Abosamra** | **Track Owner** — Cloudinary upload/cleanup helpers and catalog taxonomy modules (`Category`, `SubCategory`, `Brand`) |
@@ -56,7 +56,8 @@ Rather than building a monolithic codebase with overlapping edits across all con
 | **Track 08** | Orders Lifecycle & Status Transitions | `feature/track-08-orders` | **Eng. Omar Abo El Magd** | **Track Owner** — Order schema, checkout and cancellation workflows, stock restoration, and order status transitions |
 | **Track 09** | Stripe Payments & Webhooks | `feature/track-09-payments` | **Eng. Deema Sameh** | **Track Owner** — Stripe `PaymentIntent` creation/reuse, webhook signature verification, duplicate-event checks, and `PaymentLog` tracking |
 | **Track 10** | Admin Dashboard & Oversight Controls | `feature/track-10-admin` | **Eng. Eithar Ahmed** | **Track Owner** — Admin dashboard metrics (`totalRevenue`, `growthRate`, `orderStatusCounts`, `topProducts`, `dailyRevenue`), admin endpoints (`/admin/*`), and validation schemas |
-| **Track 11** | **QA & Manual Endpoint Audit:** Eng. Amani Ibrahim (manual endpoint and cross-track audit notes). | **Automated Integration & Contract Verification:** Eng. Ahmed Ibrahim Mossa (Jest + Supertest suite under `tests/` integrated on `main`)
+| **Track 11** | QA Testing Documentation & Automated Verification Suite | `feature/track-11-testing` / `tests/` | **Eng. Amani Ibrahim** (QA Docs) & **Eng. Ahmed Ibrahim Mossa** (Automated Tests) | **QA Documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`):** Eng. Amani Ibrahim. **Automated Integration & Contract Verification Suite (`tests/`):** Eng. Ahmed Ibrahim Mossa |
+
 
 ### Ownership Reassignment Record
 
@@ -85,41 +86,33 @@ Throughout the project's development and integration phases, shared engineering 
 Contributions are recorded according to the documented scope of each engineer's work, with enhancements, integration activities, and verification details included where supported by implementation evidence across **Core Team 6**:
 
 * **Eng. Ahmed Ibrahim Mossa (Team Lead — Track 01, Track 03, Integration & Automated Tests):**
-    * *Core Delivery:* Built core Express application setup (`server.js` / `index.js`), DB connection, error/validation/auth middlewares, `ApiFeatures`, and full Track 03 user profile, shipping address book, and `/users` endpoints following ownership reassignment.
-    * *Engineering Enhancements & Integration Contribution:* Coordinated PR reviews and `develop` integration, including standalone MongoDB fallback safeguards, order/stock consistency refinements, duplicate-key (`409`) and Cloudinary cleanup handling, product slug synchronization, and review-rating recalculation.
-    * *Verification:* Implemented and ran the Jest + Supertest integration and contract-audit suite (`7` suites, `41/41` passing tests on `develop` at commit `7abf788`).
-
+  - *Core Delivery:* Built core Express application setup (`server.js` / `index.js`), Vercel deployment configuration (`vercel.json`), DB connection reuse & graceful shutdown (`config/db.js`), error/validation/auth middlewares, `ApiFeatures`, and full Track 03 user profile, shipping address book, and `/users` endpoints following ownership reassignment.
+  - *Engineering Enhancements & Integration Contribution:* Coordinated PR reviews and `develop` integration, including standalone MongoDB fallback safeguards, order/stock consistency refinements, duplicate-key (`409`) and Cloudinary cleanup handling, product slug synchronization, and review-rating recalculation.
+  - *Verification:* Implemented and ran the Jest + Supertest integration and contract-audit suite (`7` suites, `41/41` passing tests on `develop` at commit `7abf788`).
 
 * **Eng. Ahmed Samir (Track 02 — Authentication Business Flows & Account Lifecycle):**
-    * *Core Delivery:* Implemented registration/verification OTP flows, login/logout session token handling, password recovery via OTP, and authenticated password-change OTP workflows.
-
+  - *Core Delivery:* Implemented registration/verification OTP flows, login/logout session token handling, password recovery via OTP, and authenticated password-change OTP workflows.
 
 * **Eng. Mohamed Abosamra (Track 04 — Media Upload & Catalog Taxonomy):**
-    * *Core Delivery:* Implemented Cloudinary upload/deletion utilities and catalog modules (`Category`, `SubCategory`, `Brand`) with media and validation support.
-
+  - *Core Delivery:* Implemented Cloudinary upload/deletion utilities and catalog modules (`Category`, `SubCategory`, `Brand`) with media and validation support.
 
 * **Eng. Amani Ibrahim (Track 05 — Products & Reviews; Track 11 — QA Documentation):**
-    * *Core Delivery & Verification:* Delivered product CRUD, query integration, and review endpoints on `feature/track-05-products`, and conducted manual endpoint and cross-track QA auditing across Tracks 01–10.
-
+  - *Core Delivery & QA Documentation:* Delivered product CRUD, query integration, and review endpoints on `feature/track-05-products`, and authored the QA & API/Integration testing reference documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`).
 
 * **Eng. Rahma Shoaib (Track 06 — Shopping Cart & Coupons):**
-    * *Core Delivery & Verification:* Implemented cart operations, quantity/stock adjustments, coupon handling, and cart virtuals with iterative self-review and integration alignment.
-
+  - *Core Delivery & Verification:* Implemented cart operations, quantity/stock adjustments, coupon handling, and cart virtuals with iterative self-review and integration alignment.
 
 * **Eng. Batoul Ahmed (Track 07 — Wishlist Management):**
-    * *Core Delivery:* Implemented the `Wishlist` schema, validation, controller, and `/wishlists` routes with product population and user-scoped access checks.
-
+  - *Core Delivery:* Implemented the `Wishlist` schema, validation, controller, and `/wishlists` routes with product population and user-scoped access checks.
 
 * **Eng. Omar Abo El Magd (Track 08 — Orders Lifecycle):**
-    * *Core Delivery:* Implemented the `Order` schema, order creation and cancellation flows, stock restoration on cancellation, and status transition handling with `Joi` validation.
-
+  - *Core Delivery:* Implemented the `Order` schema, order creation and cancellation flows, stock restoration on cancellation, and status transition handling with `Joi` validation.
 
 * **Eng. Deema Sameh (Track 09 — Stripe Payments & Webhooks):**
-    * *Core Delivery & Engineering Enhancements:* Implemented Stripe `PaymentIntent` creation/reuse, raw-body webhook signature verification, duplicate-event checks (`stripeEventId` / `processedStripeEventIds`), and payment logging in `PaymentLog` through iterative review cycles.
-
+  - *Core Delivery & Engineering Enhancements:* Implemented Stripe `PaymentIntent` creation/reuse, raw-body webhook signature verification, duplicate-event checks (`stripeEventId` / `processedStripeEventIds`), and payment logging in `PaymentLog` through iterative review cycles.
 
 * **Eng. Eithar Ahmed (Track 10 — Admin Dashboard & Oversight Controls):**
-    * *Core Delivery & Engineering Enhancements:* Delivered `/admin` routes, `Joi` validation schemas, and dashboard aggregation logic (`totalRevenue`, `growthRate`, `orderStatusCounts`, `topProducts`, `dailyRevenue`) alongside admin views for users, orders, carts, and wishlists.
+  - *Core Delivery & Engineering Enhancements:* Delivered `/admin` routes, `Joi` validation schemas, and dashboard aggregation logic (`totalRevenue`, `growthRate`, `orderStatusCounts`, `topProducts`, `dailyRevenue`) alongside admin views for users, orders, carts, and wishlists.
 
 ---
 
@@ -156,16 +149,17 @@ flowchart LR
     Stage -->|Final Release Promotion| Main["main - Released & Production-Ready Baseline"]
 ```
 
-
 * **Four-Tier Release Flow:** The team follows a four-stage branching model (`feature/track-*` -> `develop` -> `staging` -> `main`) separating feature implementation, integration hardening, staging verification, and final release delivery.
 
-* **Completed Delivery & Verification Status:** All 11 engineering tracks have been integrated, hardened across modules, verified with `npm test` (`7/7` suites, `41/41` passing tests at commit `7abf788`), and promoted through develop and `staging` into `main` as the completed release baseline.
+* **Completed Delivery & Verification Status:** All 11 engineering tracks, dual local/Vercel deployment infrastructure (vercel.json, server.js, config/db.js), and testing documentation have been integrated on develop, verified with `npm test` (`7/7` suites, `41/41` passing tests), and promoted through `staging` into `main` as the completed release baseline.
+
 ---
 
 
 ## 7. PR Review Standards, Repository Hygiene & Tri-Document Alignment
 
 * **Shared Branch Policies:** Direct pushes and force-pushes to shared branches (`develop`, `staging`, and `main`) are prohibited under the team workflow policy. All changes must go through the approved Pull Request and review workflow. Force-pushes on personal feature branches should also be avoided and, when genuinely necessary, coordinated with affected contributors before execution.
+
 * **PR Review Checklist:** Before merging a Pull Request, reviewers verify:
     * Functional correctness against the track and contract scope.
     * Input validation, authentication (`protect`), and role/ownership authorization.
@@ -174,12 +168,13 @@ flowchart LR
     * Test coverage and execution (`npm test` / relevant suites).
     * Environment and secret safety (no `.env` or credentials).
 
-
 * **Merge & History Hygiene:** Use **Merge commits** when preserving distinct feature PR milestones, or **Squash and merge** when condensing noisy or iterative PR commits into a single clean commit on the target branch.
+
 * **Repository Hygiene:** Keep `.env`, local dumps, and untracked scratch files out of commits; verify a clean working tree and passing tests before promoting branches.
-* **Documentation Ownership & Tri-Document Alignment:** Cross-document details (such as branch names, track owners, test counts, and route paths) must stay consistent across the three project references:
+
+* **Documentation Ownership & Alignment:** Cross-document details (such as branch names, track owners, test counts, and route paths) must stay consistent across the project's documentation suite:
     * [README.md](../README.md) — Main project entry point covering overview, setup instructions, architecture summary, API entry points, and team introduction.
-    * [PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md](./PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md) — Technical reference covering architecture, baseline scope vs. engineering enhancements, schemas, endpoints, security, and automated verification.
+    * [PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md](./PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md) — Technical reference covering architecture, infrastructure, schemas, endpoints, security, and automated verification.
     * [TEAM_WORKFLOW_AND_GOVERNANCE.md](./TEAM_WORKFLOW_AND_GOVERNANCE.md) — Organizational reference covering team charter, track ownership, ownership reassignment, member contributions, meeting/reporting governance, Git workflow, and release management.
-    * *(Note: `README.md` at the repository root serves as the main project entry point, while `docs/PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md` and `docs/TEAM_WORKFLOW_AND_GOVERNANCE.md` provide the full technical and governance documentation under `docs/`.)*
+    * [Testing & Quality Assurance Documentation Index](./README.md) — Index linking [API Testing Guide](./API-Testing.md) and [Integration Testing Guide](./Integration-Testing.md) .
 ---
