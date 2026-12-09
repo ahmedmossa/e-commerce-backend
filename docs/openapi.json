@@ -3,9 +3,9 @@
   "info": {
     "title": "Core Team 6 — E-Commerce Backend API",
     "version": "1.0.0",
-    "description": "Comprehensive OpenAPI 3.0 specification and interactive Swagger documentation (/api-docs, /openapi.json) authored and integrated by Eng. Ahmed Ibrahim Mossa (Team Lead — Track 01 & System Integration). Documents the SEF Academy baseline API contract alongside all enhancements and hardening across Tracks 01–11.",
+    "description": "Comprehensive OpenAPI 3.0 specification and interactive Swagger documentation (/api-docs, /openapi.json) for Core Team 6 E-Commerce Backend API, covering the SEF Academy baseline contract alongside all enhancements and hardening across Tracks 01–11.",
     "contact": {
-      "name": "Eng. Ahmed Ibrahim Mossa — Team Lead (Track 01 & System Integration)",
+      "name": "Core Team 6 — GitHub Repository",
       "url": "https://github.com/ahmedmossa/e-commerce-backend"
     },
     "x-authoredBy": {
