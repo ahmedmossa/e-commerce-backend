@@ -1,0 +1,1223 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Core Team 6 — E-Commerce Backend API",
+    "version": "1.0.0",
+    "description": "Comprehensive OpenAPI 3.0 specification and interactive Swagger documentation (/api-docs, /openapi.json) authored and integrated by Eng. Ahmed Ibrahim Mossa (Team Lead — Track 01 & System Integration). Documents the SEF Academy baseline API contract alongside all enhancements and hardening across Tracks 01–11.",
+    "contact": {
+      "name": "Eng. Ahmed Ibrahim Mossa — Team Lead (Track 01 & System Integration)",
+      "url": "https://github.com/ahmedmossa/e-commerce-backend"
+    },
+    "x-authoredBy": {
+      "name": "Eng. Ahmed Ibrahim Mossa",
+      "role": "Team Lead — Track 01 (Core Infrastructure & Integration)",
+      "deliverables": [
+        "docs/openapi.json",
+        "GET /openapi.json",
+        "GET /api-docs"
+      ]
+    },
+    "x-deployment": {
+      "productionUrl": "https://e-commerce-backend-bay-xi.vercel.app",
+      "healthUrl": "https://e-commerce-backend-bay-xi.vercel.app/health",
+      "interactiveDocsUrl": "https://e-commerce-backend-bay-xi.vercel.app/api-docs",
+      "openApiSpecUrl": "https://e-commerce-backend-bay-xi.vercel.app/openapi.json",
+      "database": "MongoDB Atlas"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://e-commerce-backend-bay-xi.vercel.app",
+      "description": "Production deployment on Vercel"
+    },
+    {
+      "url": "http://localhost:5000",
+      "description": "Local development server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health & Root",
+      "description": "Service status and health check endpoints (x-origin: enhanced, x-track: Track 01 - Core Infra & Deployment)"
+    },
+    {
+      "name": "Authentication",
+      "description": "OTP registration/verification, JWT login/logout, password recovery & authenticated OTP password change (x-origin: baseline+enhanced, x-track: Track 02 - Auth)"
+    },
+    {
+      "name": "Users & Addresses",
+      "description": "User profile, shipping address book, and user management endpoints (x-origin: baseline+enhanced, x-track: Track 03 - User Profile & Addresses)"
+    },
+    {
+      "name": "Catalog (Categories & Brands)",
+      "description": "Category and Brand CRUD with Cloudinary media handling (x-origin: baseline+enhanced, x-track: Track 04 - Media & Catalog)"
+    },
+    {
+      "name": "Products & Reviews",
+      "description": "Product CRUD, search, filtering, pagination, and product reviews with rating recalculation (x-origin: baseline+enhanced, x-track: Track 05 - Products & Reviews)"
+    },
+    {
+      "name": "Cart & Coupons",
+      "description": "Shopping cart operations, stock adjustments, coupons, and virtual totals (x-origin: baseline+enhanced, x-track: Track 06 - Cart & Coupons)"
+    },
+    {
+      "name": "Wishlist",
+      "description": "User wishlist endpoints with populated products (x-origin: baseline+enhanced, x-track: Track 07 - Wishlist)"
+    },
+    {
+      "name": "Orders",
+      "description": "Order creation, cancellation with stock restoration, and status transitions (x-origin: baseline+enhanced, x-track: Track 08 - Orders)"
+    },
+    {
+      "name": "Payments (Stripe)",
+      "description": "Stripe PaymentIntent creation/reuse and raw-body webhook handling with PaymentLog (x-origin: enhanced, x-track: Track 09 - Stripe Payments & Webhooks)"
+    },
+    {
+      "name": "Admin Dashboard & Oversight",
+      "description": "Admin analytics aggregations and administrative management of users, orders, carts, and wishlists (x-origin: baseline+enhanced, x-track: Track 10 - Admin Dashboard)"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Pass JWT token as: Authorization: Bearer <token>"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid input, validation error, or invalid MongoDB ObjectId",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid authentication token",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Insufficient role or ownership permissions",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Requested resource was not found",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Duplicate resource conflict (e.g., unique email, category name, or brand name)",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit or maximum OTP attempt limit exceeded",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "SuccessResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": true },
+          "message": { "type": "string", "example": "Operation completed successfully" },
+          "data": { "type": "object", "nullable": true }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "success": { "type": "boolean", "example": false },
+          "message": { "type": "string", "example": "Validation failed" },
+          "statusCode": { "type": "integer", "example": 400 }
+        }
+      },
+      "CloudinaryImage": {
+        "type": "object",
+        "required": ["url", "public_id"],
+        "properties": {
+          "url": { "type": "string", "format": "uri" },
+          "public_id": { "type": "string" }
+        }
+      },
+      "ShippingAddress": {
+        "type": "object",
+        "description": "Baseline order shipping snapshot (x-origin: baseline). Extended address book fields (label, street, building, isDefault/defaultAddress) are supported on User.addresses (x-origin: enhanced, x-track: Track 03).",
+        "required": ["fullName", "phone", "country", "city", "address", "postalCode"],
+        "properties": {
+          "label": { "type": "string", "example": "Home" },
+          "fullName": { "type": "string", "example": "Ahmed Mossa" },
+          "phone": { "type": "string", "example": "+201000000000" },
+          "country": { "type": "string", "example": "Egypt" },
+          "city": { "type": "string", "example": "Cairo" },
+          "street": { "type": "string", "example": "El-Tahrir St" },
+          "address": { "type": "string", "example": "12 Tahrir St, Apt 4" },
+          "building": { "type": "string", "example": "Building 12" },
+          "postalCode": { "type": "string", "example": "11511" },
+          "isDefault": { "type": "boolean", "default": false }
+        }
+      },
+      "User": {
+        "type": "object",
+        "description": "User model schema (x-origin: baseline+enhanced; password is select: false and stripped in toJSON).",
+        "properties": {
+          "_id": { "type": "string", "example": "65f1a2b3c4d5e6f7a8b9c0d1" },
+          "username": { "type": "string", "example": "ahmed_mossa" },
+          "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
+          "phone": { "type": "string", "nullable": true },
+          "avatar": { "type": "string", "nullable": true },
+          "role": { "type": "string", "enum": ["customer", "admin"], "default": "customer" },
+          "isVerified": { "type": "boolean", "default": false },
+          "addresses": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ShippingAddress" }
+          },
+          "wishlist": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      },
+      "Product": {
+        "type": "object",
+        "description": "Product model schema (x-origin: baseline+enhanced; includes slug sync and rating recalculation).",
+        "properties": {
+          "_id": { "type": "string" },
+          "name": { "type": "string" },
+          "slug": { "type": "string" },
+          "sku": { "type": "string", "nullable": true },
+          "description": { "type": "string" },
+          "shortDescription": { "type": "string" },
+          "price": { "type": "number", "minimum": 0 },
+          "discountPrice": { "type": "number", "minimum": 0 },
+          "stock": { "type": "integer", "minimum": 0 },
+          "sold": { "type": "integer", "default": 0 },
+          "imageCover": { "type": "string" },
+          "images": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CloudinaryImage" }
+          },
+          "category": { "type": "string" },
+          "subcategory": { "type": "string", "nullable": true },
+          "brand": { "type": "string", "nullable": true },
+          "averageRating": { "type": "number", "minimum": 0, "maximum": 5, "default": 0 },
+          "numReviews": { "type": "integer", "default": 0 },
+          "tags": { "type": "array", "items": { "type": "string" } },
+          "featured": { "type": "boolean", "default": false },
+          "isActive": { "type": "boolean", "default": true }
+        }
+      },
+      "Cart": {
+        "type": "object",
+        "description": "Cart schema with dynamic virtuals (subtotal, discountAmount, total, itemCount) and coupon support.",
+        "properties": {
+          "_id": { "type": "string" },
+          "user": { "type": "string" },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product": { "type": "string" },
+                "name": { "type": "string" },
+                "image": { "type": "string" },
+                "price": { "type": "number" },
+                "quantity": { "type": "integer", "minimum": 1 }
+              }
+            }
+          },
+          "coupon": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "code": { "type": "string", "example": "SAVE10" },
+              "discountType": { "type": "string", "enum": ["percentage", "fixed"] },
+              "discountValue": { "type": "number" }
+            }
+          },
+          "subtotal": { "type": "number" },
+          "discountAmount": { "type": "number" },
+          "total": { "type": "number" },
+          "itemCount": { "type": "integer" }
+        }
+      },
+      "Order": {
+        "type": "object",
+        "description": "Order schema with separate OrderStatuses and PaymentStatuses, AllowedStatusTransitions, and lifecycle timestamps.",
+        "properties": {
+          "_id": { "type": "string" },
+          "user": { "type": "string" },
+          "items": { "type": "array", "items": { "type": "object" } },
+          "shippingAddress": { "$ref": "#/components/schemas/ShippingAddress" },
+          "paymentMethod": {
+            "type": "string",
+            "enum": ["cash", "stripe", "paypal", "paymob"],
+            "default": "cash"
+          },
+          "paymentStatus": {
+            "type": "string",
+            "enum": ["pending", "paid", "failed", "refunded"],
+            "default": "pending"
+          },
+          "transactionId": { "type": "string", "nullable": true },
+          "subtotal": { "type": "number" },
+          "shippingFee": { "type": "number" },
+          "tax": { "type": "number" },
+          "discount": { "type": "number" },
+          "totalPrice": { "type": "number" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled", "returned"],
+            "default": "pending"
+          },
+          "paidAt": { "type": "string", "format": "date-time", "nullable": true },
+          "deliveredAt": { "type": "string", "format": "date-time", "nullable": true },
+          "cancelledAt": { "type": "string", "format": "date-time", "nullable": true },
+          "customerNote": { "type": "string" },
+          "adminNote": { "type": "string" }
+        }
+      },
+      "PaymentLog": {
+        "type": "object",
+        "description": "Enhancement (x-origin: enhanced, x-track: Track 09 - Stripe Payments & Webhooks): Tracks Stripe PaymentIntent attempts and webhook event IDs for idempotency and auditability.",
+        "properties": {
+          "_id": { "type": "string" },
+          "user": { "type": "string" },
+          "order": { "type": "string" },
+          "paymentIntentId": { "type": "string" },
+          "stripeEventId": { "type": "string", "nullable": true },
+          "processedStripeEventIds": { "type": "array", "items": { "type": "string" } },
+          "amount": { "type": "integer", "description": "Minor currency units (e.g., EGP piasters)" },
+          "currency": { "type": "string", "default": "egp" },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "succeeded", "failed", "cancelled", "refunded"],
+            "default": "pending"
+          },
+          "paymentMethodType": { "type": "string", "nullable": true },
+          "receiptUrl": { "type": "string", "nullable": true }
+        }
+      },
+      "Review": {
+        "type": "object",
+        "properties": {
+          "_id": { "type": "string" },
+          "rating": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "comment": { "type": "string" },
+          "user": { "type": "string" },
+          "product": { "type": "string" }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/": {
+      "get": {
+        "tags": ["Health & Root"],
+        "summary": "Root API status check",
+        "description": "Returns basic service availability confirmation for Core Team 6 API. Purpose: Quick smoke check on root URL. Benefit: Confirms Express app is mounted and responding.",
+        "x-origin": "enhanced",
+        "x-track": "Track 01 - Core Infra & Deployment",
+        "responses": {
+          "200": { "description": "API running status", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessResponse" } } } }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": ["Health & Root"],
+        "summary": "Health check endpoint",
+        "description": "Returns health status, runtime environment, and process uptime. Purpose: Operational health monitoring for Vercel/hosting and uptime checks. Benefit: Fast non-intrusive liveness verification.",
+        "x-origin": "enhanced",
+        "x-track": "Track 01 - Core Infra & Deployment",
+        "responses": {
+          "200": {
+            "description": "Service health status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "status": { "type": "string", "example": "ok" },
+                    "environment": { "type": "string", "example": "production" },
+                    "uptime": { "type": "number", "example": 180.4 }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/register/send-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Register and send verification OTP",
+        "description": "Baseline endpoint (x-origin: baseline, x-track: Track 02). Stages registration data and sends OTP email with rate limiting.",
+        "x-origin": "baseline",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "email", "password"],
+                "properties": {
+                  "username": { "type": "string" },
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" },
+                  "phone": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "OTP sent", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SuccessResponse" } } } },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "409": { "$ref": "#/components/responses/Conflict" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/verify-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify registration OTP and activate account",
+        "x-origin": "baseline",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "otp"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "otp": { "type": "string", "example": "123456" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "Account verified and created" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Log in and obtain JWT token",
+        "x-origin": "baseline",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "password": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login successful with JWT token" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Log out current session token",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline",
+        "x-track": "Track 02 - Authentication",
+        "responses": {
+          "200": { "description": "Logged out" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/forgot-password/send-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Send forgot-password OTP",
+        "x-origin": "baseline",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email"],
+                "properties": { "email": { "type": "string", "format": "email" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OTP dispatch response" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/auth/forgot-password/verify-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Verify OTP and reset password",
+        "x-origin": "baseline",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "otp", "newPassword"],
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "otp": { "type": "string" },
+                  "newPassword": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Password reset successfully" },
+          "400": { "$ref": "#/components/responses/BadRequest" }
+        }
+      }
+    },
+    "/auth/change-password/send-otp": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Send OTP for authenticated password change",
+        "description": "Verifies currentPassword and sends a 6-digit OTP to the authenticated user's email. Purpose: Add OTP verification step when changing an active account password. Benefit: Prevents unauthorized password changes if a session token is exposed.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["currentPassword"],
+                "properties": { "currentPassword": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "OTP sent" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/change-password/verify-otp": {
+      "patch": {
+        "tags": ["Authentication"],
+        "summary": "Verify OTP and update password",
+        "description": "Updates user password after OTP check and clears existing session tokens. Purpose: Enforce two-step verification and revoke old tokens on password change. Benefit: Forces re-authentication with the new password across sessions.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 02 - Authentication",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["otp", "newPassword"],
+                "properties": {
+                  "otp": { "type": "string" },
+                  "newPassword": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Password changed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Get current authenticated user profile",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 02 - Authentication",
+        "responses": {
+          "200": { "description": "Current user record" },
+          "401": { "$ref": "#/components/responses/Unauthorized" }
+        }
+      }
+    },
+    "/users/profile": {
+      "get": {
+        "tags": ["Users & Addresses"],
+        "summary": "Get authenticated user profile",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "responses": { "200": { "description": "Profile retrieved" }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      },
+      "patch": {
+        "tags": ["Users & Addresses"],
+        "summary": "Update authenticated user profile",
+        "description": "Updates allowlisted profile fields (username, phone, avatar). Purpose: Provide dedicated self-service profile editing. Benefit: Blocks unauthorized edits to role, email, or verification flags.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "username": { "type": "string" },
+                  "phone": { "type": "string", "nullable": true },
+                  "avatar": { "type": "string", "nullable": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "200": { "description": "Profile updated" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/users/addresses": {
+      "get": {
+        "tags": ["Users & Addresses"],
+        "summary": "List user shipping addresses",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "responses": { "200": { "description": "Addresses list" } }
+      },
+      "post": {
+        "tags": ["Users & Addresses"],
+        "summary": "Add a shipping address",
+        "description": "Adds a shipping address (up to 10) and normalizes default address selection. Purpose: Support saved checkout addresses. Benefit: Improves repeat checkout UX and keeps default address state consistent.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShippingAddress" } } } },
+        "responses": { "201": { "description": "Address added" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/users/addresses/{addressId}": {
+      "patch": {
+        "tags": ["Users & Addresses"],
+        "summary": "Update a shipping address",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ShippingAddress" } } } },
+        "responses": { "200": { "description": "Address updated" }, "400": { "$ref": "#/components/responses/BadRequest" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "delete": {
+        "tags": ["Users & Addresses"],
+        "summary": "Delete a shipping address",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "parameters": [{ "name": "addressId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Address deleted" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/users/add": {
+      "post": {
+        "tags": ["Users & Addresses"],
+        "summary": "Create a user (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "responses": { "201": { "description": "User created" }, "403": { "$ref": "#/components/responses/Forbidden" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/users/all": {
+      "get": {
+        "tags": ["Users & Addresses"],
+        "summary": "List all users (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "responses": { "200": { "description": "Users list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/users/{id}": {
+      "get": {
+        "tags": ["Users & Addresses"],
+        "summary": "Get user by ID (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "User details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "tags": ["Users & Addresses"],
+        "summary": "Update user by ID (Owner or Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "User updated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "delete": {
+        "tags": ["Users & Addresses"],
+        "summary": "Delete user by ID (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 03 - User Profile & Addresses",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "User deleted" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Get all categories",
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "responses": { "200": { "description": "Categories list" } }
+      },
+      "post": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Create category with image upload (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "image"],
+                "properties": {
+                  "name": { "type": "string" },
+                  "description": { "type": "string" },
+                  "image": { "type": "string", "format": "binary" }
+                }
+              }
+            }
+          }
+        },
+        "responses": { "201": { "description": "Category created" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/categories/{id}": {
+      "get": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Get category by ID",
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Category details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Update category (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Category updated" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      },
+      "delete": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Delete category if no subcategories exist (Admin)",
+        "description": "Blocks deletion if subcategories reference the category, and deletes Cloudinary image on success. Purpose: Preserve referential integrity and clean media storage. Benefit: Prevents orphaned subcategories and unused cloud files.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Category deleted" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/brands": {
+      "get": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Get all brands",
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "responses": { "200": { "description": "Brands list" } }
+      },
+      "post": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Create brand with image upload (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "responses": { "201": { "description": "Brand created" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/brands/{id}": {
+      "get": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Get brand by ID",
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Brand details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Update brand (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Brand updated" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      },
+      "delete": {
+        "tags": ["Catalog (Categories & Brands)"],
+        "summary": "Delete brand and remove image (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 04 - Media & Catalog",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Brand deleted" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/products": {
+      "get": {
+        "tags": ["Products & Reviews"],
+        "summary": "Get products with filtering, search, sorting, and pagination",
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "responses": { "200": { "description": "Paginated products list" } }
+      },
+      "post": {
+        "tags": ["Products & Reviews"],
+        "summary": "Create a product (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "responses": { "201": { "description": "Product created" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/products/search": {
+      "get": {
+        "tags": ["Products & Reviews"],
+        "summary": "Search active products",
+        "description": "Searches active products with keyword matching, filters, sorting, and pagination. Purpose: Dedicated storefront search endpoint. Benefit: Returns only active catalog items with safe query parsing.",
+        "x-origin": "enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "responses": { "200": { "description": "Matching active products" } }
+      }
+    },
+    "/products/{id}": {
+      "get": {
+        "tags": ["Products & Reviews"],
+        "summary": "Get product by ID",
+        "x-origin": "baseline",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Product details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "delete": {
+        "tags": ["Products & Reviews"],
+        "summary": "Delete product and cleanup media (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "204": { "description": "Product deleted" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/products/update/{id}": {
+      "put": {
+        "tags": ["Products & Reviews"],
+        "summary": "Update product by ID (Admin)",
+        "description": "Updates product details, syncs slug when name changes, and manages Cloudinary image additions/removals. Purpose: Match documented update route and keep images/slugs in sync. Benefit: Prevents stale slugs or orphaned product images.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Product updated" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/products/{productId}/reviews": {
+      "get": {
+        "tags": ["Products & Reviews"],
+        "summary": "Get reviews for a product",
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Product reviews list" } }
+      },
+      "post": {
+        "tags": ["Products & Reviews"],
+        "summary": "Add a review to a product",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "201": { "description": "Review created and product rating recalculated" } }
+      }
+    },
+    "/products/{productId}/reviews/{id}": {
+      "get": {
+        "tags": ["Products & Reviews"],
+        "summary": "Get a single review",
+        "x-origin": "enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Review details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      },
+      "patch": {
+        "tags": ["Products & Reviews"],
+        "summary": "Update own review",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Review updated and product rating recalculated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "delete": {
+        "tags": ["Products & Reviews"],
+        "summary": "Delete review (Owner or Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 05 - Products & Reviews",
+        "parameters": [
+          { "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } },
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": { "200": { "description": "Review deleted and product rating recalculated" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/carts": {
+      "get": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Get current user cart",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "responses": { "200": { "description": "User cart with computed totals" } }
+      }
+    },
+    "/carts/items": {
+      "post": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Add item to cart and reserve stock",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "responses": { "201": { "description": "Item added" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      },
+      "patch": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Update item quantity and adjust stock difference",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "responses": { "200": { "description": "Cart updated" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/carts/items/{productId}": {
+      "delete": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Remove item from cart and restore stock",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Item removed" } }
+      }
+    },
+    "/carts/coupon": {
+      "post": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Apply discount coupon to cart",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "responses": { "200": { "description": "Coupon applied" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      },
+      "delete": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Remove coupon from cart",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "responses": { "200": { "description": "Coupon removed" } }
+      }
+    },
+    "/carts/clear": {
+      "delete": {
+        "tags": ["Cart & Coupons"],
+        "summary": "Clear cart and restore stock",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 06 - Cart & Coupons",
+        "responses": { "200": { "description": "Cart cleared" } }
+      }
+    },
+    "/wishlists/my": {
+      "get": {
+        "tags": ["Wishlist"],
+        "summary": "Get current user wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 07 - Wishlist",
+        "responses": { "200": { "description": "Wishlist retrieved" } }
+      }
+    },
+    "/wishlists/add/{productId}": {
+      "post": {
+        "tags": ["Wishlist"],
+        "summary": "Add product to wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 07 - Wishlist",
+        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Product added to wishlist" } }
+      }
+    },
+    "/wishlists/remove/{productId}": {
+      "delete": {
+        "tags": ["Wishlist"],
+        "summary": "Remove product from wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 07 - Wishlist",
+        "parameters": [{ "name": "productId", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Product removed from wishlist" } }
+      }
+    },
+    "/wishlists/clear": {
+      "delete": {
+        "tags": ["Wishlist"],
+        "summary": "Clear user wishlist",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 07 - Wishlist",
+        "responses": { "200": { "description": "Wishlist cleared" } }
+      }
+    },
+    "/orders": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Create order from cart",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "responses": { "201": { "description": "Order created" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/orders/my": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "List current user's orders",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "responses": { "200": { "description": "User orders list" } }
+      }
+    },
+    "/orders/my/{id}": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Get specific order owned by current user",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Order details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/orders/my/{id}/cancel": {
+      "patch": {
+        "tags": ["Orders"],
+        "summary": "Cancel order and restore stock",
+        "description": "Cancels pending or confirmed orders and restores product stock. Purpose: Prevent stock lockup on cancelled orders. Benefit: Keeps inventory accurate automatically.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Order cancelled and stock restored" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/orders/admin": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "List all orders (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "responses": { "200": { "description": "All orders" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/orders/admin/{id}": {
+      "get": {
+        "tags": ["Orders"],
+        "summary": "Get any order by ID (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Order details" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/orders/admin/{id}/status": {
+      "patch": {
+        "tags": ["Orders"],
+        "summary": "Update order status per AllowedStatusTransitions (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 08 - Orders",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": { "200": { "description": "Order status updated" }, "400": { "$ref": "#/components/responses/BadRequest" } }
+      }
+    },
+    "/payment/create-payment-intent": {
+      "post": {
+        "tags": ["Payments (Stripe)"],
+        "summary": "Create or reuse Stripe PaymentIntent for an order",
+        "description": "Validates order ownership and eligibility, computes minor-unit amount from order.totalPrice, reuses valid existing PaymentIntent or creates/replaces it, and logs the attempt in PaymentLog. Purpose: Secure server-authoritative Stripe checkout. Benefit: Prevents client price tampering and duplicate intents.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 09 - Stripe Payments & Webhooks",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["orderId"],
+                "properties": { "orderId": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "PaymentIntent created" },
+          "200": { "description": "Existing PaymentIntent reused" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "409": { "$ref": "#/components/responses/Conflict" }
+        }
+      }
+    },
+    "/payment/webhook": {
+      "post": {
+        "tags": ["Payments (Stripe)"],
+        "summary": "Handle Stripe webhook events",
+        "description": "Verifies raw request body with Stripe-Signature, checks duplicate event IDs against PaymentLog, and updates PaymentLog and Order paymentStatus. Purpose: Synchronize asynchronous Stripe payment outcomes reliably. Benefit: Ensures authentic webhook events and avoids duplicate payment state updates.",
+        "x-origin": "enhanced",
+        "x-track": "Track 09 - Stripe Payments & Webhooks",
+        "parameters": [
+          { "name": "Stripe-Signature", "in": "header", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "description": "Webhook received/processed" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/admin/dashboard": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "Get aggregated admin dashboard metrics",
+        "description": "Returns totalRevenue, growthRate, totalOrders, orderStatusCounts, topProducts, dailyRevenue, recentOrders, and totalCustomers. Purpose: Centralize operational and sales analytics for admins. Benefit: Gives real-time visibility into store performance.",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "responses": { "200": { "description": "Dashboard analytics payload" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "List users in admin panel",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "responses": { "200": { "description": "Paginated users list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/admin/orders": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "List orders in admin panel",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "responses": { "200": { "description": "Paginated orders list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/admin/carts": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "List all carts (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "responses": { "200": { "description": "Carts list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/admin/wishlists": {
+      "get": {
+        "tags": ["Admin Dashboard & Oversight"],
+        "summary": "List all wishlists (Admin)",
+        "security": [{ "bearerAuth": [] }],
+        "x-origin": "baseline+enhanced",
+        "x-track": "Track 10 - Admin Dashboard",
+        "responses": { "200": { "description": "Wishlists list" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    }
+  }
+}

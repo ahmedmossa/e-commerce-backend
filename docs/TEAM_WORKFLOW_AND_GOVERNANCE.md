@@ -87,6 +87,7 @@ Contributions are recorded according to the documented scope of each engineer's 
 
 * **Eng. Ahmed Ibrahim Mossa (Team Lead — Track 01, Track 03, Integration & Automated Tests):**
   - *Core Delivery:* Built core Express application setup (`server.js` / `index.js`), Vercel deployment configuration (`vercel.json`), DB connection reuse & graceful shutdown (`config/db.js`), error/validation/auth middlewares, `ApiFeatures`, and full Track 03 user profile, shipping address book, and `/users` endpoints following ownership reassignment.
+  - Authored the complete OpenAPI 3.0 specification (`docs/openapi.json`) mapping baseline Academy contracts and cross-track enhancements, and implemented the interactive Swagger UI endpoints (`GET /api-docs` and `GET /openapi.json`) in `index.js`.
   - *Engineering Enhancements & Integration Contribution:* Coordinated PR reviews and `develop` integration, including standalone MongoDB fallback safeguards, order/stock consistency refinements, duplicate-key (`409`) and Cloudinary cleanup handling, product slug synchronization, and review-rating recalculation.
   - *Verification:* Implemented and ran the Jest + Supertest integration and contract-audit suite (`7` suites, `41/41` passing tests on `develop` at commit `7abf788`).
 
