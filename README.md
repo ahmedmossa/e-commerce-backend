@@ -239,6 +239,10 @@ npm test
 - **Hosting Platform:** Vercel (Serverless Express Entry)
 - **Database:** MongoDB Atlas (Production Cluster)
 
+- **Interactive API Docs (Swagger UI):** [https://e-commerce-backend-bay-xi.vercel.app/api-docs](https://e-commerce-backend-bay-xi.vercel.app/api-docs)
+- **OpenAPI 3.0 Specification:** [https://e-commerce-backend-bay-xi.vercel.app/openapi.json](https://e-commerce-backend-bay-xi.vercel.app/openapi.json) (`docs/openapi.json` — authored by **Eng. Ahmed Ibrahim Mossa**)
+
+
 ### Quick Verification
 
 ```bash
@@ -360,5 +364,5 @@ npm test
 * [Testing & Quality Assurance Documentation Index](./docs/README.md)
 * [API Testing Guide](./docs/API-Testing.md)
 * [Integration Testing Guide](./docs/Integration-Testing.md)
-
+* [OpenAPI / Swagger Specification](./docs/openapi.json) — Interactive API specification (`GET /api-docs` & `GET /openapi.json`)
 ---
