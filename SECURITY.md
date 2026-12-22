@@ -3,8 +3,8 @@
 ## Supported Versions
 | Version | Supported |
 | :--- | :--- |
-| `v1.2.x` | Yes |
-| `v1.1.x` | Security fixes only |
+| `v1.3.x` | Yes |
+| `v1.2.x` | Security fixes only |
 | `< 1.1.0` | No |
 
 

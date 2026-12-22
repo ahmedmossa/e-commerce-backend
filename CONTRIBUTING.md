@@ -1,6 +1,6 @@
 # Contributing to Core Team 6 — E-Commerce Backend API
 
-Thank you for contributing to the **E-Commerce Backend API** (`v1.2.1` — `Node.js` / `Express.js` / `MongoDB`). To maintain stability across all **11 engineering tracks**, please follow these standard repository rules.
+Thank you for contributing to the **E-Commerce Backend API** (`v1.3.0` — `Node.js` / `Express.js` / `MongoDB`).To maintain stability across all **11 engineering tracks**, please follow these standard repository rules.
 
 ## 1. Branching & Release Flow
 - **`main`**: Production release branch (deployed to Vercel).
@@ -22,7 +22,7 @@ Thank you for contributing to the **E-Commerce Backend API** (`v1.2.1` — `Node
 ```bash
     npm test
 ```
-> All 49 tests across 10 suites (including tests/audit/contract-audit.test.js) must pass.
+> All 55 tests across 11 suites (including tests/audit/contract-audit.test.js) must pass.
 
 ## 3. Pull Request & Documentation Alignment
 * Follow the layered architecture (`routes` ➔ `validations` ➔ `middlewares` ➔ `controllers` ➔ `models`).

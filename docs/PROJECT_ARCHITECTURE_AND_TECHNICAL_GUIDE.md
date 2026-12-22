@@ -8,7 +8,7 @@
 
 <div align="center">
 
-| `11` | `49 / 49` | `10` | `10` | `11` |
+| `11` | `55 / 55` | `11` | `10` | `11` |
 | :---: | :---: | :---: | :---: | :---: |
 | **Engineering Tracks** | **Passing Tests (Verified)** | **Test Suites** | **Mounted API Domains** | **Mongoose Models** |
 
@@ -208,7 +208,7 @@ The backend follows a modular **Model–Controller–Routes** architecture on No
   - `npm start` -> `node server.js`
   - `npm run dev` -> `nodemon server.js`
   - `npm test` -> `node --experimental-vm-modules node_modules/jest/bin/jest.js --detectOpenHandles --forceExit` (`--forceExit` acts as a process-exit safeguard; test data cleanup is handled by test lifecycle helpers, while proper teardown of database connections, servers, and other open resources should remain the preferred approach).
-- **Verified Test Suite:** `10` test suites and `49/49` passing tests across `tests/audit/contract-audit.test.js` and `tests/integration/*.test.js` (`auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`, and `contract-audit.test.js`), verified prior to release promotion onto `main`.
+- **Verified Test Suite:** `11` test suites and `55/55` passing tests across `tests/audit/contract-audit.test.js` and `tests/integration/*.test.js` (`infra.test.js`, `auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`, and `audit/contract-audit.test.js`), verified prior to release promotion onto `main`.
 - **Related Testing Guides:** See [Testing & Quality Assurance Documentation Index](./README.md), [API Testing Guide](./API-Testing.md), and [Integration Testing Guide](./Integration-Testing.md).
 
 ---
