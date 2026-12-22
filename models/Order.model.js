@@ -106,6 +106,7 @@ const orderSchema = new mongoose.Schema(
     paidAt: { type: Date, default: null },
     deliveredAt: { type: Date, default: null },
     cancelledAt: { type: Date, default: null },
+    stockRestored: { type: Boolean, default: false },
     customerNote: { type: String, default: "", trim: true, maxlength: 1000 },
     adminNote: { type: String, default: "", trim: true, maxlength: 1000 },
   },

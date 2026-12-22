@@ -4,8 +4,8 @@
  * Track: Track 04 - Media & Categories, Brands
  * Owner: Mohamed Abosamra (Team Member)
  * Description: Defines the Mongoose schema and model for product categories,
- *              including category name, description, and image metadata
- *              stored on Cloudinary.
+ *              including case-insensitive unique names, descriptions, and
+ *              image metadata stored on Cloudinary.
  * ============================================================================
  */
 import mongoose from "mongoose";
@@ -16,7 +16,6 @@ const categorySchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      unique:true
     },
 
     description: {
@@ -42,6 +41,10 @@ const categorySchema = new mongoose.Schema(
   }
 );
 
-const Category = mongoose.model("Category", categorySchema);
+categorySchema.index(
+  { name: 1 },
+  { unique: true, collation: { locale: "en", strength: 2 } }
+);
 
+const Category = mongoose.model("Category", categorySchema);
 export default Category;

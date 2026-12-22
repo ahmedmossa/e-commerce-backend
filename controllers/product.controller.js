@@ -1,5 +1,24 @@
 import { v2 as cloudinary } from 'cloudinary';
 import Product from '../models/Product.model.js';
+import Category from '../models/category.model.js';
+import Brand from '../models/brand.model.js';
+import SubCategory from '../models/subCategory.model.js';
+
+const assertCatalogReferencesExist = async ({ category, brand, subcategory }) => {
+  if (category) {
+    const exists = await Category.exists({ _id: category });
+    if (!exists) throw new ApiError('Category not found', 404);
+  }
+  if (brand) {
+    const exists = await Brand.exists({ _id: brand });
+    if (!exists) throw new ApiError('Brand not found', 404);
+  }
+  if (subcategory) {
+    const exists = await SubCategory.exists({ _id: subcategory });
+    if (!exists) throw new ApiError('SubCategory not found', 404);
+  }
+};
+
 import asyncHandler from '../utils/asyncHandler.js';
 import ApiError from '../utils/apiError.js';
 import ApiFeatures from '../utils/apiFeatures.js';
@@ -48,9 +67,9 @@ const extractPublicId = (img) => {
 };
 
 const destroyCloudinaryImages = async (images = []) => {
-  const publicIds = images
-    .map(extractPublicId)
-    .filter(Boolean);
+  const publicIds = [
+    ...new Set(images.map(extractPublicId).filter(Boolean)),
+  ];
 
   if (publicIds.length === 0) return;
 
@@ -171,6 +190,7 @@ export const createProduct = asyncHandler(async (req, res) => {
   }
 
   try {
+    await assertCatalogReferencesExist(payload);
     const newProduct = await Product.create(payload);
 
     res.status(201).json({

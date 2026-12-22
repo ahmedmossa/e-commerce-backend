@@ -32,6 +32,9 @@ import {
   addAddressSchema,
   updateAddressSchema,
   addressIdParamSchema,
+  userIdParamSchema,
+  addUserSchema,
+  updateUserByIdSchema,
 } from '../validations/user.validation.js';
 
 const router = express.Router();
@@ -75,19 +78,23 @@ router
 
 /**
  * Users management endpoints (Documented `/users` contract):
- * - POST   /users/add -> Create a new user (Admin)
+ * - POST   /users/add -> Create a new user (Admin, Joi-validated)
  * - GET    /users/all -> List all users with pagination/filters (Admin)
  * - GET    /users/:id -> Retrieve single user by ID (Admin)
- * - PATCH  /users/:id -> Update user data (Owner or Admin)
+ * - PATCH  /users/:id -> Update user data (Owner or Admin, Joi-validated)
  * - DELETE /users/:id -> Delete user by ID (Admin)
  */
-router.post('/add', allowedTo('admin'), addUser);
+router.post('/add', allowedTo('admin'), validate(addUserSchema, 'body'), addUser);
 router.get('/all', allowedTo('admin'), getAllUsers);
 
 router
   .route('/:id')
-  .get(allowedTo('admin'), getUserById)
-  .patch(updateUserById)
-  .delete(allowedTo('admin'), deleteUserById);
+  .get(allowedTo('admin'), validate(userIdParamSchema, 'params'), getUserById)
+  .patch(
+    validate(userIdParamSchema, 'params'),
+    validate(updateUserByIdSchema, 'body'),
+    updateUserById
+  )
+  .delete(allowedTo('admin'), validate(userIdParamSchema, 'params'), deleteUserById);
 
 export default router;

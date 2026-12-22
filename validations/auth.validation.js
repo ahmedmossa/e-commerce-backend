@@ -66,10 +66,8 @@ export const validate = (schema) => {
         const { error, value } = schema.validate(req.body);
 
         if (error) {
-            return res.status(400).json({
-                success: false,
-                message: error.details[0].message
-            });
+            const message = error.details.map((d) => d.message).join(' | ');
+            return next(new ApiError(message, 400));
         }
 
         req.body = value;

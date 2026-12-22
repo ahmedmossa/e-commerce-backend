@@ -38,6 +38,8 @@ const paymentLogSchema = new mongoose.Schema(
     currency: {
       type: String,
       required: true,
+      lowercase: true,
+      trim: true,
       default: 'egp',
     },
     status: {

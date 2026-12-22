@@ -85,11 +85,12 @@ export const getDashboardStats = asyncHandler(async (req, res, next) => {
   const ordersSummary = {
     total: totalOrders,
     pending: statusMap.pending || 0,
-    processing: statusMap.processing || 0,
     confirmed: statusMap.confirmed || 0,
+    processing: statusMap.processing || 0,
     shipped: statusMap.shipped || 0,
     delivered: statusMap.delivered || 0,
     cancelled: statusMap.cancelled || 0,
+    returned: statusMap.returned || 0,
   };
 
   const ordersByStatus = orderCountsResult.map((item) => ({
@@ -253,10 +254,19 @@ export const getAllOrders = asyncHandler(async (req, res, next) => {
   if (query.from || query.to) {
     filter.createdAt = {};
     if (query.from) {
-      filter.createdAt.$gte = new Date(query.from);
+      const fromDate = new Date(query.from);
+      if (!Number.isNaN(fromDate.getTime())) {
+        filter.createdAt.$gte = fromDate;
+      }
     }
     if (query.to) {
-      filter.createdAt.$lte = new Date(query.to);
+      const toDate = new Date(query.to);
+      if (!Number.isNaN(toDate.getTime())) {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(query.to).trim())) {
+          toDate.setUTCHours(23, 59, 59, 999);
+        }
+        filter.createdAt.$lte = toDate;
+      }
     }
   }
 
@@ -325,11 +335,18 @@ export const updateOrderStatus = asyncHandler(async (req, res, next) => {
 
       if (status === 'cancelled') {
         order.cancelledAt = new Date();
+        const grouped = new Map();
         for (const item of order.items || []) {
-          await Product.updateOne(
-            { _id: item.product },
-            { $inc: { stock: item.quantity } }
-          );
+          const key = String(item.product);
+          grouped.set(key, (grouped.get(key) || 0) + Number(item.quantity || 0));
+        }
+        for (const [productId, qty] of grouped.entries()) {
+          if (qty > 0) {
+            await Product.updateOne(
+              { _id: productId },
+              { $inc: { stock: qty } }
+            );
+          }
         }
       }
 

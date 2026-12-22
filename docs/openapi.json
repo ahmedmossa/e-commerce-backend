@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Core Team 6 — E-Commerce Backend API",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "description": "Comprehensive OpenAPI 3.0 specification and interactive Swagger documentation (/api-docs, /openapi.json) for Core Team 6 E-Commerce Backend API, covering the SEF Academy baseline contract alongside all enhancements and hardening across Tracks 01–11.",
     "contact": {
       "name": "Core Team 6 — GitHub Repository",
@@ -102,8 +102,9 @@
             "schema": { "$ref": "#/components/schemas/ErrorResponse" },
             "example": {
               "success": false,
-              "message": "Not authorized, token failed",
-              "statusCode": 401
+              "status": "fail",
+              "statusCode": 401,
+              "message": "Authorization token is required"
             }
           }
         }
@@ -179,7 +180,7 @@
         "description": "User account representation. Password, reset tokens, and active session tokens are always omitted by toJSON/sanitizeUser.",
         "required": ["_id", "username", "email", "role"],
         "properties": {
-          "_id": { "type": "string", "example": "customer_ahmed_mossa" },
+          "_id": { "type": "string", "format": "objectid", "pattern": "^[0-9a-fA-F]{24}$", "example": "65f1a2b3c4d5e6f7a8b9c0a1" },
           "username": { "type": "string", "example": "ahmed_mossa" },
           "email": { "type": "string", "format": "email", "example": "ahmed@example.com" },
           "phone": { "type": "string", "nullable": true, "example": "+201012345678" },
@@ -406,7 +407,7 @@
               {
                 "type": "object",
                 "properties": {
-                  "_id": { "type": "string", "example": "customer_ahmed_mossa" },
+                  "_id": { "type": "string", "format": "objectid", "pattern": "^[0-9a-fA-F]{24}$", "example": "65f1a2b3c4d5e6f7a8b9c0a1" },
                   "username": { "type": "string", "example": "ahmed_mossa" },
                   "avatar": {
                     "type": "string",
@@ -423,7 +424,7 @@
               {
                 "type": "object",
                 "properties": {
-                  "_id": { "type": "string", "example": "prod_headphones_anc_01" },
+                  "_id": { "type": "string", "format": "objectid", "pattern": "^[0-9a-fA-F]{24}$", "example": "65f1a2b3c4d5e6f7a8b9c0a1" },
                   "name": { "type": "string", "example": "Sony WH-1000XM5 Wireless Headphones" },
                   "slug": { "type": "string", "example": "sony-wh-1000xm5-wireless-headphones" }
                 }
@@ -507,7 +508,9 @@
                 { "$ref": "#/components/schemas/Product" }
               ]
             }
-          }
+          },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" }
         }
       },
       "Order": {
@@ -550,6 +553,7 @@
           "paidAt": { "type": "string", "format": "date-time", "nullable": true },
           "deliveredAt": { "type": "string", "format": "date-time", "nullable": true },
           "cancelledAt": { "type": "string", "format": "date-time", "nullable": true },
+          "stockRestored": { "type": "boolean", "default": false, "example": false },
           "customerNote": { "type": "string", "example": "Call upon arrival at the main gate" },
           "adminNote": { "type": "string", "example": "Verified order and dispatched to courier" },
           "createdAt": { "type": "string", "format": "date-time" },
@@ -604,7 +608,8 @@
               "confirmed": { "type": "integer", "example": 4 },
               "shipped": { "type": "integer", "example": 5 },
               "delivered": { "type": "integer", "example": 30 },
-              "cancelled": { "type": "integer", "example": 4 }
+              "cancelled": { "type": "integer", "example": 4 },
+              "returned": { "type": "integer", "example": 0 }
             }
           },
           "revenue": {
@@ -789,7 +794,28 @@
         },
         "responses": {
           "201": { "description": "Account verified and created" },
-          "400": { "$ref": "#/components/responses/BadRequest" },
+          "400": {
+            "description": "Invalid/expired OTP, missing pending registration, or malformed payload",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ErrorResponse" },
+                "examples": {
+                  "invalidOtp": {
+                    "summary": "Invalid OTP",
+                    "value": { "success": false, "status": "fail", "statusCode": 400, "message": "Invalid OTP" }
+                  },
+                  "expiredOtp": {
+                    "summary": "Expired OTP",
+                    "value": { "success": false, "status": "fail", "statusCode": 400, "message": "OTP expired. Please register again." }
+                  },
+                  "noPendingRegistration": {
+                    "summary": "No pending registration",
+                    "value": { "success": false, "status": "fail", "statusCode": 400, "message": "No pending registration found or it expired. Please register again." }
+                  }
+                }
+              }
+            }
+          },
           "429": { "$ref": "#/components/responses/TooManyRequests" }
         }
       }
@@ -816,7 +842,21 @@
           }
         },
         "responses": {
-          "200": { "description": "Login successful with JWT token" },
+          "200": {
+            "description": "Login successful with JWT token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean", "example": true },
+                    "message": { "type": "string", "example": "Login successful" },
+                    "token": { "type": "string", "example": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." }
+                  }
+                }
+              }
+            }
+          },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" }
@@ -1611,7 +1651,7 @@
         "x-track": "Track 05 - Products & Reviews",
         "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
         "responses": {
-          "204": { "description": "Product deleted" },
+          "204": { "description": "Product deleted (no response body)" },
           "400": { "$ref": "#/components/responses/BadRequest" },
           "401": { "$ref": "#/components/responses/Unauthorized" },
           "403": { "$ref": "#/components/responses/Forbidden" },
@@ -2262,16 +2302,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "description": "Raw Stripe webhook event JSON payload verified via Stripe-Signature header"
+                "type": "string",
+                "format": "binary",
+                "description": "Raw UTF-8 Stripe webhook event payload verified via Stripe-Signature header"
               }
             }
           }
         },
         "responses": {
           "200": { "description": "Webhook received/processed" },
-          "400": { "$ref": "#/components/responses/BadRequest" }
-          
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" }
         }
       }
     },

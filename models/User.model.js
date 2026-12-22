@@ -98,6 +98,8 @@ const userSchema = mongoose.Schema({
     tokens: [{
         type: String
     }]
+    }, {
+    timestamps: true
 });
 
 userSchema.pre('save', async function () {

@@ -2,7 +2,7 @@
 
 ## Our Commitment
 
-We are committed to maintaining a respectful, collaborative, and inclusive engineering environment across **Core Team 6** (`E-Commerce Backend API` `v1.2.1`) within the **SEF Academy** training program, spanning all **11 tracks** (`Tracks 01–11`) and contributors working locally or remotely.
+We are committed to maintaining a respectful, collaborative, and inclusive engineering environment across **Core Team 6** (`E-Commerce Backend API` `v1.3.0`) within the **SEF Academy** training program, spanning all **11 tracks** (`Tracks 01–11`) and contributors working locally or remotely.
 
 ## Expected Engineering & Collaboration Standards
 

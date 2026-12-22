@@ -7,7 +7,7 @@
 
 <div align="center">
 
-| `11` | `49 / 49` | `10` | `10` | `11` |
+| `11` | `55 / 55` | `11` | `10` | `11` |
 | :---: | :---: | :---: | :---: | :---: |
 | **Engineering Tracks** | **Passing Tests (Verified)** | **Test Suites** | **Mounted API Domains** | **Mongoose Models** |
 
@@ -17,7 +17,8 @@
 [![Live API](https://img.shields.io/badge/Live_API-Vercel-000000?style=flat-square&logo=vercel)](https://e-commerce-backend-bay-xi.vercel.app)
 [![Swagger UI](https://img.shields.io/badge/API_Docs-Swagger_UI-85EA2D?style=flat-square&logo=swagger&logoColor=black)](https://e-commerce-backend-bay-xi.vercel.app/api-docs)
 [![OpenAPI 3.0](https://img.shields.io/badge/OpenAPI-3.0.3-6BA539?style=flat-square&logo=openapiinitiative&logoColor=white)](https://e-commerce-backend-bay-xi.vercel.app/openapi.json)
-[![Tests](https://img.shields.io/badge/Jest_%26_Supertest-49%2F49_Passing-2EA44F?style=flat-square&logo=jest)](./tests)
+[![Version](https://img.shields.io/badge/Version-v1.3.0-0A66C2?style=flat-square)](#)
+[![Tests](https://img.shields.io/badge/Jest_%26_Supertest-55%2F55_Passing-2EA44F?style=flat-square&logo=jest)](./tests)
 
 ---
 
@@ -52,7 +53,7 @@
 - **Track 08 — Orders & Lifecycle State Machine:** Order creation from cart (`POST /orders`) with server-authoritative pricing (subtotal, free shipping `0` for `>= 1000` else `50`, `14%` tax, coupon discount) and cart clearing; customer order listing and cancellation (`GET /orders/my`, `GET /orders/my/:id`, `PATCH /orders/my/:id/cancel`) with stock restoration for `pending` / `confirmed` orders; and admin order oversight (`/orders/admin`, `/orders/admin/:id`, `PATCH /orders/admin/:id/status`) enforcing `AllowedStatusTransitions` and marking cash orders `paid` upon `delivered`.
 - **Track 09 — Stripe Payments & Idempotent Webhooks:** Server-authoritative Stripe checkout (`POST /payment/create-payment-intent`) computing minor-unit amounts from database orders, reusing valid `PaymentIntent`s or cancelling/replacing expired/canceled ones, and persisting sanitized `PaymentLog` audit snapshots; plus raw-body webhook handling (`POST /payment/webhook`) with `Stripe-Signature` verification, atomic event-ID idempotency (`stripeEventId` & `processedStripeEventIds`), and synchronized `Order` / `PaymentLog` updates.
 - **Track 10 — Admin Dashboard & Oversight:** Aggregated admin analytics (`GET /admin/dashboard` returning `success` and `dashboard` with `orders` breakdown, `revenue` metrics `total`/`thisMonth`/`lastMonth`/`growthPercent`, `recentOrders`, `topProducts`, `ordersByStatus`, `dailyRevenue`, and `totalCustomers`) alongside paginated administrative oversight endpoints (`GET /admin/users`, `GET /admin/users/:id`, `PATCH /admin/users/:id`, `DELETE /admin/users/:id`, `GET /admin/orders`, `GET /admin/orders/:id`, `PATCH /admin/orders/:id/status`, `DELETE /admin/orders/:id`, `GET /admin/carts`, `GET /admin/wishlists`) with `role` and `from`/`to` date filters and self-action guards.
-- **Track 11 — Quality Assurance Documentation & Automated Test Suite:** Comprehensive QA documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`) paired with a verified 10-suite / 49-test Jest + Supertest integration and static/runtime contract-audit test suite (`tests/`).
+- **Track 11 — Quality Assurance Documentation & Automated Test Suite:** Comprehensive QA documentation (`docs/README.md`, `docs/API-Testing.md`, `docs/Integration-Testing.md`) paired with a verified 11-suite / 55-test Jest + Supertest integration and static/runtime contract-audit test suite (`tests/`).
 
 ---
 
@@ -190,32 +191,37 @@ erDiagram
 
 ```text
 ecommerce-api/
-├── config/                  # DB connection, Cloudinary & Stripe setup
-├── controllers/             # Domain controllers and request handlers
-├── docs/                    # Architecture guide, testing guides & governance docs
-│   ├── README.md            # Testing & QA documentation index
-│   ├── API-Testing.md       # Mounted API routes & expected HTTP behavior
+├── .github/                   # Issue & pull request templates
+├── api/                       # Serverless entry point (Vercel)
+├── config/                    # DB connection, Cloudinary & Stripe setup
+├── controllers/               # Domain controllers and request handlers
+├── docs/                      # Architecture guide, testing guides & governance docs
+│   ├── README.md              # Testing & QA documentation index
+│   ├── API-Testing.md         # Mounted API routes & expected HTTP behavior
 │   ├── Integration-Testing.md # Cross-module integration scenarios & isolation notes
-│   ├── openapi.json         # OpenAPI 3.0.3 specification (/openapi.json & /api-docs)
+│   ├── openapi.json           # OpenAPI 3.0.3 specification (/openapi.json & /api-docs)
 │   ├── PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md
 │   └── TEAM_WORKFLOW_AND_GOVERNANCE.md
-├── middlewares/             # Auth, role, upload, validation & error middlewares
-├── models/                  # Mongoose models, hooks, methods & virtuals
-├── routes/                  # Modular Express route files
-├── tests/                   # Integration and contract audit tests
-│   ├── audit/               # Model and route contract audit
-│   ├── helpers/             # Test DB & authenticated user helpers
-│   ├── integration/         # End-to-end API test suites (Tracks 02–10)
-│   └── setup.js             # Test lifecycle setup
-├── utils/                   # ApiError, asyncHandler, ApiFeatures, JWT, OTP, mail & media utils
-├── validations/             # Request validation schemas (Joi & express-validator)
-├── index.js                 # Express middleware pipeline and route mounting
-├── server.js                # Entry point, DB guard & server startup
-├── vercel.json              # Vercel deployment configuration
-├── jest.config.js           # Jest test runner configuration
-├── .env.example             # Sample environment configuration
-└── package.json             # Project dependencies and npm scripts
-
+├── middlewares/               # Auth, role, upload, validation & error middlewares
+├── models/                    # Mongoose models, hooks, methods & virtuals
+├── routes/                    # Modular Express route files
+├── tests/                     # Integration and contract audit tests
+│   ├── audit/                 # Model and route contract audit
+│   ├── helpers/               # Test DB & authenticated user helpers
+│   ├── integration/           # End-to-end API test suites (infra & Tracks 02-10)
+│   └── setup.js               # Test lifecycle setup
+├── utils/                     # ApiError, asyncHandler, ApiFeatures, JWT, OTP, mail & media utils
+├── validations/               # Request validation schemas (Joi & express-validator)
+├── index.js                   # Express middleware pipeline and route mounting
+├── server.js                  # Entry point, DB guard & server startup
+├── vercel.json                # Vercel deployment configuration
+├── jest.config.js             # Jest test runner configuration
+├── .env.example               # Sample environment configuration
+├── CODE_OF_CONDUCT.md         # Community conduct guidelines
+├── CONTRIBUTING.md            # Contribution & branching workflow
+├── LICENSE                    # Repository license
+├── SECURITY.md                # Security & vulnerability disclosure policy
+└── package.json               # Project dependencies and npm scripts
 ```
 
 ---
@@ -262,7 +268,7 @@ npm run dev
 # Production start
 npm start
 
-# Run full automated test suite (10 suites, 49 tests)
+# Run full automated test suite (11 suites, 55 tests)
 npm test
 
 ```
@@ -350,8 +356,8 @@ npm test
 
 ```
 
-* **Verified Release Test Suite:** `49/49` tests passed across `10` suites covering all integration flows and schema/route contracts.
-* **Suites:** `auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`.
+* **Verified Release Test Suite:** `55/55` tests passed across `11` suites covering all integration flows and schema/route contracts.
+* **Suites:** `infra.test.js`, `auth.test.js`, `users.test.js`, `catalog.test.js`, `products.test.js`, `cart.test.js`, `wishlist.test.js`, `orders.test.js`, `payments.test.js`, `admin.test.js`, and `audit/contract-audit.test.js`.
 * **Contract Audit Suite (tests/audit/):** `contract-audit.test.js` (verifies zero undocumented Mongoose models/fields and zero Express vs. `docs/openapi.json` route mismatches)
 ---
 

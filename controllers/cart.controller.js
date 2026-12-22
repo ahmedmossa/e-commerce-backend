@@ -243,7 +243,14 @@ export const addItem = asyncHandler(async (req, res) => {
 
     revalidateCoupon(userCart);
 
-    await userCart.save(sessionOpts(session));
+    try {
+      await userCart.save(sessionOpts(session));
+    } catch (saveError) {
+      if (!session) {
+        await changeStock(productId, qty, null);
+      }
+      throw saveError;
+    }
 
     return userCart;
   });
@@ -283,8 +290,6 @@ export const updateItem = asyncHandler(async (req, res) => {
     }
 
     const diff = qty - item.quantity;
-
-    revalidateCoupon(userCart);
 
     let reservedProduct = null;
 
@@ -398,6 +403,15 @@ export const removeItem = asyncHandler(async (req, res) => {
 });
 
 export const applyCoupon = asyncHandler(async (req, res) => {
+  const bodyKeys = Object.keys(req.body || {});
+  const extraKeys = bodyKeys.filter((k) => k !== "code");
+  if (extraKeys.length > 0) {
+    throw new ApiError(
+      `Unknown fields are not allowed: ${extraKeys.join(", ")}`,
+      400
+    );
+  }
+
   const code = String(req.body.code || "")
     .trim()
     .toUpperCase();

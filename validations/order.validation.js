@@ -14,11 +14,15 @@ const objectId = Joi.string().hex().length(24);
 
 const shippingAddressSchema = Joi.object({
   fullName: Joi.string().trim().min(3).max(100).required(),
-  phone: Joi.string().trim().min(7).max(20).required(),
+  phone: Joi.alternatives()
+    .try(Joi.string().trim().min(7).max(20), Joi.number())
+    .required(),
   country: Joi.string().trim().min(2).max(60).required(),
   city: Joi.string().trim().min(2).max(60).required(),
   address: Joi.string().trim().min(5).max(250).required(),
-  postalCode: Joi.string().trim().min(2).max(20).required(),
+  postalCode: Joi.alternatives()
+    .try(Joi.string().trim().min(2).max(20), Joi.number())
+    .required(),
 });
 
 export const createOrderSchema = Joi.object({

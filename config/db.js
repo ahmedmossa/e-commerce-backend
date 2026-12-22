@@ -72,6 +72,10 @@ const connectDB = async () => {
 - @returns {Promise<import('mongoose').Mongoose>}
  */
 export const ensureDatabaseConnected = async () => {
+  if (mongoose.connection.readyState === 1) {
+    return mongoose;
+  }
+
   if (!dbConnectionPromise) {
     dbConnectionPromise = connectDB().catch((err) => {
       dbConnectionPromise = null;
