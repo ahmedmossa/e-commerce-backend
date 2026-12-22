@@ -19,7 +19,7 @@ import {
   clearCart,
 } from "../controllers/cart.controller.js";
 
-import Auth from "../middlewares/auth.middleware.js";
+import { protect } from "../middlewares/auth.middleware.js";
 
 import {
   addItemValidator,
@@ -33,7 +33,7 @@ import {
 
 const router = express.Router();
 
-router.use(Auth);
+router.use(protect);
 
 router.get("/", getCart);
 

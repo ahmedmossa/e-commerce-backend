@@ -16,7 +16,7 @@ const cartItemSchema = new mongoose.Schema(
       ref: "Product",
       required: [true, "Product is required"],
     },
-    name: { type: String, required: true },
+    name: { type: String, required: true, trim: true },
     image: { type: String, default: "" },
     price: { type: Number, required: true, min: 0 },
     quantity: {
