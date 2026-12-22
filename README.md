@@ -191,32 +191,37 @@ erDiagram
 
 ```text
 ecommerce-api/
-├── config/                  # DB connection, Cloudinary & Stripe setup
-├── controllers/             # Domain controllers and request handlers
-├── docs/                    # Architecture guide, testing guides & governance docs
-│   ├── README.md            # Testing & QA documentation index
-│   ├── API-Testing.md       # Mounted API routes & expected HTTP behavior
+├── .github/                   # Issue & pull request templates
+├── api/                       # Serverless entry point (Vercel)
+├── config/                    # DB connection, Cloudinary & Stripe setup
+├── controllers/               # Domain controllers and request handlers
+├── docs/                      # Architecture guide, testing guides & governance docs
+│   ├── README.md              # Testing & QA documentation index
+│   ├── API-Testing.md         # Mounted API routes & expected HTTP behavior
 │   ├── Integration-Testing.md # Cross-module integration scenarios & isolation notes
-│   ├── openapi.json         # OpenAPI 3.0.3 specification (/openapi.json & /api-docs)
+│   ├── openapi.json           # OpenAPI 3.0.3 specification (/openapi.json & /api-docs)
 │   ├── PROJECT_ARCHITECTURE_AND_TECHNICAL_GUIDE.md
 │   └── TEAM_WORKFLOW_AND_GOVERNANCE.md
-├── middlewares/             # Auth, role, upload, validation & error middlewares
-├── models/                  # Mongoose models, hooks, methods & virtuals
-├── routes/                  # Modular Express route files
-├── tests/                   # Integration and contract audit tests
-│   ├── audit/               # Model and route contract audit
-│   ├── helpers/             # Test DB & authenticated user helpers
-│   ├── integration/         # End-to-end API test suites (Tracks 02–10)
-│   └── setup.js             # Test lifecycle setup
-├── utils/                   # ApiError, asyncHandler, ApiFeatures, JWT, OTP, mail & media utils
-├── validations/             # Request validation schemas (Joi & express-validator)
-├── index.js                 # Express middleware pipeline and route mounting
-├── server.js                # Entry point, DB guard & server startup
-├── vercel.json              # Vercel deployment configuration
-├── jest.config.js           # Jest test runner configuration
-├── .env.example             # Sample environment configuration
-└── package.json             # Project dependencies and npm scripts
-
+├── middlewares/               # Auth, role, upload, validation & error middlewares
+├── models/                    # Mongoose models, hooks, methods & virtuals
+├── routes/                    # Modular Express route files
+├── tests/                     # Integration and contract audit tests
+│   ├── audit/                 # Model and route contract audit
+│   ├── helpers/               # Test DB & authenticated user helpers
+│   ├── integration/           # End-to-end API test suites (infra & Tracks 02-10)
+│   └── setup.js               # Test lifecycle setup
+├── utils/                     # ApiError, asyncHandler, ApiFeatures, JWT, OTP, mail & media utils
+├── validations/               # Request validation schemas (Joi & express-validator)
+├── index.js                   # Express middleware pipeline and route mounting
+├── server.js                  # Entry point, DB guard & server startup
+├── vercel.json                # Vercel deployment configuration
+├── jest.config.js             # Jest test runner configuration
+├── .env.example               # Sample environment configuration
+├── CODE_OF_CONDUCT.md         # Community conduct guidelines
+├── CONTRIBUTING.md            # Contribution & branching workflow
+├── LICENSE                    # Repository license
+├── SECURITY.md                # Security & vulnerability disclosure policy
+└── package.json               # Project dependencies and npm scripts
 ```
 
 ---
