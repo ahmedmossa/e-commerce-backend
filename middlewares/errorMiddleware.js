@@ -184,6 +184,7 @@ const sendErrorProd = (originalErr, handledError, meta, res) => {
     return res.status(statusCode).json({
       success: false,
       status,
+      statusCode,
       message: handledError.message,
     });
   }
@@ -193,6 +194,7 @@ const sendErrorProd = (originalErr, handledError, meta, res) => {
   return res.status(500).json({
     success: false,
     status: 'error',
+    statusCode: 500,
     message: 'Internal Server Error',
   });
 };

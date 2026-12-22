@@ -7,19 +7,10 @@ import { protect } from '../middlewares/auth.middleware.js';
 
 const router = express.Router();
 
-// Stripe Webhook - Public route (requires raw body for signature verification)
-router.post(
-  '/webhook',
-  express.raw({ type: 'application/json' }),
-  handleStripeWebhook
-);
+// Stripe Webhook - Public route (raw body mounted once in index.js before express.json)
+router.post('/webhook', handleStripeWebhook);
 
-// Create PaymentIntent - Protected route
-router.post(
-  '/create-payment-intent',
-  express.json(),
-  protect,
-  createPaymentIntent
-);
+// Create PaymentIntent - Protected route (JSON parsed globally in index.js)
+router.post('/create-payment-intent', protect, createPaymentIntent);
 
 export default router;

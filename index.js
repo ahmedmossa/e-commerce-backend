@@ -124,6 +124,30 @@ app.get('/', (req, res) => {
   });
 });
 
+const resolvePackageVersion = () => {
+  try {
+    const pkgPath = path.join(__dirname, 'package.json');
+    const rawPkg = fs.readFileSync(pkgPath, 'utf8');
+    const parsedPkg = JSON.parse(rawPkg);
+    return typeof parsedPkg?.version === 'string' && parsedPkg.version.trim()
+      ? parsedPkg.version.trim()
+      : '1.3.0';
+  } catch {
+    return '1.3.0';
+  }
+};
+
+const pkgVersion = resolvePackageVersion();
+
+let cachedOpenApiSpec = null;
+const getOpenApiSpec = () => {
+  if (!cachedOpenApiSpec) {
+    const rawSpec = fs.readFileSync(openApiPath, 'utf8');
+    cachedOpenApiSpec = JSON.parse(rawSpec);
+  }
+  return cachedOpenApiSpec;
+};
+
 const DB_STATE_MAP = {
   0: 'disconnected',
   1: 'connected',
@@ -132,12 +156,11 @@ const DB_STATE_MAP = {
 };
 
 app.get('/health', (req, res) => {
-  const spec = getOpenApiSpec();
   const dbState = mongoose.connection.readyState;
   res.status(200).json({
     success: true,
     status: 'ok',
-    version: spec?.info?.version || '1.2.0',
+    version: pkgVersion,
     environment: process.env.NODE_ENV || 'development',
     database: DB_STATE_MAP[dbState] || 'unknown',
     uptime: Number(process.uptime().toFixed(2)),
@@ -149,14 +172,6 @@ app.get('/health', (req, res) => {
 // ============================================================================
 // 3.5 Interactive OpenAPI / Swagger Documentation (Core Team 6)
 // ============================================================================
-let cachedOpenApiSpec = null;
-const getOpenApiSpec = () => {
-  if (!cachedOpenApiSpec) {
-    const rawSpec = fs.readFileSync(openApiPath, 'utf8');
-    cachedOpenApiSpec = JSON.parse(rawSpec);
-  }
-  return cachedOpenApiSpec;
-};
 
 app.get('/openapi.json', (req, res, next) => {
   try {
@@ -210,7 +225,7 @@ app.get('/api-docs', (req, res) => {
   <body>
     <div class="ct6-banner">
       <div><strong>Core Team 6 — E-Commerce Backend API</strong> · Production RESTful Architecture (Tracks 01–11)</div>
-      <div class="ct6-badge">OpenAPI 3.0.3 · v1.2.1 · Bearer JWT Ready</div>
+      <div class="ct6-badge">OpenAPI 3.0.3 · v1.3.0 · Bearer JWT Ready</div>
     </div>
     <div id="swagger-ui"></div>
     <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>

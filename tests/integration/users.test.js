@@ -1,7 +1,15 @@
+/**
+ * ============================================================================
+ * File: tests/integration/users.test.js
+ * Track: Track 01 (Infra smoke) & Track 03 (Users, Profile & Address Book)
+ * Owner: Ahmed Ibrahim Mossa (Team Leader)
+ * ============================================================================
+ */
+
 import request from 'supertest';
 import mongoose from 'mongoose';
 import app from '../../index.js';
-import connectDB from '../../config/db.js';
+import connectDB, { disconnectDB } from '../../config/db.js';
 import User from '../../models/User.model.js';
 import { clearDatabase } from '../helpers/db.helper.js';
 import { createAuthenticatedUser } from '../helpers/auth.helper.js';
@@ -9,16 +17,24 @@ import { createAuthenticatedUser } from '../helpers/auth.helper.js';
 describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)', () => {
   beforeAll(async () => {
     await connectDB();
-  });
+  }, 30000);
 
   beforeEach(async () => {
     await clearDatabase();
-  });
+  }, 30000);
+
+  afterAll(async () => {
+    if (typeof disconnectDB === 'function') {
+      await disconnectDB();
+    } else if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close();
+    }
+  }, 30000);
 
   // --------------------------------------------------------------------------
-  // 0. Core Infra & OpenAPI/Swagger Endpoints (Track 01)
+  // 0. Core Infra & OpenAPI/Swagger Endpoints (Track 01 Smoke)
   // --------------------------------------------------------------------------
-  test('GET /, GET /health, GET /openapi.json, GET /api-docs & 404 handler', async () => {
+  test('0.1 GET /, GET /health, GET /openapi.json, GET /api-docs & 404 handler', async () => {
     const rootRes = await request(app).get('/');
     expect(rootRes.status).toBe(200);
     expect(rootRes.body.success).toBe(true);
@@ -43,7 +59,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
   // --------------------------------------------------------------------------
   // 1. Profile Endpoints
   // --------------------------------------------------------------------------
-  test('GET /users/profile -> rejects unauthenticated request (401) and returns authenticated user profile', async () => {
+  test('1.1 GET /users/profile -> rejects unauthenticated request (401) and returns authenticated user profile', async () => {
     const unauthRes = await request(app).get('/users/profile');
     expect(unauthRes.status).toBe(401);
     expect(unauthRes.body.success).toBe(false);
@@ -62,7 +78,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(res.body.data.username).toBe('profile_user');
   });
 
-  test('PATCH /users/profile -> updates allowed fields and rejects unknown/forbidden fields', async () => {
+  test('1.2 PATCH /users/profile -> updates allowed fields and rejects unknown/forbidden fields', async () => {
     const { token } = await createAuthenticatedUser();
 
     const validRes = await request(app)
@@ -87,10 +103,10 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(forbiddenRes.body.success).toBe(false);
   });
 
-// --------------------------------------------------------------------------
+  // --------------------------------------------------------------------------
   // 2. Address Book Endpoints
   // --------------------------------------------------------------------------
-  test('POST / GET / PATCH / DELETE /users/addresses -> full address lifecycle & validation', async () => {
+  test('2.1 POST / GET / PATCH / DELETE /users/addresses -> full address lifecycle & validation', async () => {
     const { token } = await createAuthenticatedUser();
 
     const missingAddress = await request(app)
@@ -149,7 +165,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(deleteRes.body.results).toBe(0);
   });
 
-  test('DELETE /users/addresses/:addressId -> promotes remaining address to default when default address is deleted', async () => {
+  test('2.2 DELETE /users/addresses/:addressId -> promotes remaining address to default when default address is deleted', async () => {
     const { token } = await createAuthenticatedUser();
 
     const firstRes = await request(app)
@@ -193,10 +209,50 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(deleteDefaultRes.body.data[0].isDefault).toBe(true);
   });
 
+  test('2.3 Concurrent POST /users/addresses with isDefault: true keeps exactly one default address', async () => {
+    const { token } = await createAuthenticatedUser();
+
+    const [resA, resB] = await Promise.all([
+      request(app)
+        .post('/users/addresses')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          label: 'Home',
+          fullName: 'Ahmed Mossa',
+          phone: '01012345678',
+          country: 'Saudi Arabia',
+          city: 'Jeddah',
+          address: 'Al Rawdah District',
+          isDefault: true,
+        }),
+      request(app)
+        .post('/users/addresses')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          label: 'Work',
+          fullName: 'Ahmed Mossa',
+          phone: '01012345678',
+          country: 'Saudi Arabia',
+          city: 'Jeddah',
+          address: 'King Abdulaziz Rd',
+          isDefault: true,
+        }),
+    ]);
+
+    expect([resA.status, resB.status]).toEqual([201, 201]);
+
+    const listRes = await request(app)
+      .get('/users/addresses')
+      .set('Authorization', `Bearer ${token}`);
+
+    const defaultsCount = listRes.body.data.filter((a) => a.isDefault === true).length;
+    expect(defaultsCount).toBe(1);
+  });
+
   // --------------------------------------------------------------------------
   // 3. Admin & Owner Users Management Endpoints (/users/add, /users/all, /users/:id)
   // --------------------------------------------------------------------------
-  test('Admin can add, list/search, fetch, update, and delete users; role, ownership, duplicate & self-action guards hold', async () => {
+  test('3.1 Admin can add, list/search, fetch, update, and delete users; role, ownership, duplicate & self-action guards hold', async () => {
     const { user: customer, token: customerToken } = await createAuthenticatedUser({
       role: 'customer',
     });
@@ -212,7 +268,6 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
       .set('Authorization', `Bearer ${customerToken}`);
     expect(forbiddenAll.status).toBe(403);
 
-    // Non-admin cannot update another user's account (403)
     const forbiddenOtherPatch = await request(app)
       .patch(`/users/${otherCustomer._id}`)
       .set('Authorization', `Bearer ${customerToken}`)
@@ -233,7 +288,6 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(addRes.status).toBe(201);
     const createdId = addRes.body.data._id;
 
-    // Duplicate email on POST /users/add returns 409 Conflict
     const duplicateAddRes = await request(app)
       .post('/users/add')
       .set('Authorization', `Bearer ${adminToken}`)
@@ -268,14 +322,12 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
       .send({ password: 'NewPassword@123' });
     expect(passwordPatchBlocked.status).toBe(400);
 
-    // Admin cannot change own role (400)
     const selfRoleChangeRes = await request(app)
       .patch(`/users/${admin._id}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ role: 'customer' });
     expect(selfRoleChangeRes.status).toBe(400);
 
-    // Admin cannot delete own account (400)
     const selfDeleteRes = await request(app)
       .delete(`/users/${admin._id}`)
       .set('Authorization', `Bearer ${adminToken}`);
@@ -297,7 +349,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(missingUser).toBeNull();
   });
 
-  test('Extended address fields persist in User schema, password is hidden by default, and /auth/me reflects updates', async () => {
+  test('3.2 Extended address fields persist in User schema, password is hidden by default, and /auth/me reflects updates', async () => {
     const plainPassword = 'Password123!';
     const { user, token } = await createAuthenticatedUser({
       role: 'customer',
@@ -345,7 +397,7 @@ describe('Infra & Users Integration Endpoints (/, /health, /api-docs & /users)',
     expect(meRes.body.user._id.toString()).toBe(user._id.toString());
   });
 
-  test('GET /users/:id -> returns 400 for invalid ObjectId and 404 for non-existent ObjectId', async () => {
+  test('3.3 GET /users/:id -> returns 400 for invalid ObjectId and 404 for non-existent ObjectId', async () => {
     const { token: adminToken } = await createAuthenticatedUser({
       role: 'admin',
     });

@@ -78,8 +78,9 @@ export const createPaymentIntent = asyncHandler(async (req, res, next) => {
 
   // 5. Find the latest payment attempt
   const latestPaymentLog = await PaymentLog.findOne({ order: order._id }).sort({
-    createdAt: -1,
-  });
+  createdAt: -1,
+  _id: -1,
+});
   let paymentIntent = null;
   let createNewIntent = true;
 
@@ -222,11 +223,20 @@ export const handleStripeWebhook = asyncHandler(async (req, res, next) => {
   // 4. Find the latest pending attempt for this PaymentIntent
   const paymentLog = await PaymentLog.findOne({
     paymentIntentId: paymentIntent.id,
-    status: 'pending',
-  }).sort({ createdAt: -1 });
+  }).sort({ createdAt: -1, _id: -1 });
 
   if (!paymentLog) {
-    return next(new ApiError('Pending payment attempt not found', 404));
+    return next(new ApiError('Payment attempt not found', 404));
+  }
+
+  if (
+    paymentLog.stripeEventId === event.id ||
+    paymentLog.processedStripeEventIds?.includes(event.id)
+  ) {
+    return res.status(200).json({
+      received: true,
+      message: 'Event already processed',
+    });
   }
 
   // 5. Find related order
@@ -268,10 +278,16 @@ export const handleStripeWebhook = asyncHandler(async (req, res, next) => {
 
   // 7. Update related order state
   if (event.type === 'payment_intent.succeeded') {
-    order.paymentStatus = 'paid';
-    order.paidAt = new Date();
-    order.transactionId = paymentIntent.id;
-  } else if (
+  if (
+    typeof paymentIntent.amount === 'number' &&
+    paymentIntent.amount !== claimedLog.amount
+  ) {
+    return next(new ApiError('Payment amount mismatch', 400));
+  }
+  order.paymentStatus = 'paid';
+  order.paidAt = new Date();
+  order.transactionId = paymentIntent.id;
+} else if (
     event.type === 'payment_intent.payment_failed' &&
     order.paymentStatus !== 'paid'
   ) {

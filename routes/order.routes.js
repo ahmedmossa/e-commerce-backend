@@ -34,11 +34,13 @@ const validate = (schema) => (req, res, next) => {
     stripUnknown: true,
   });
   if (error) {
-    return res.status(400).json({
-      success: false,
-      message: error.details.map((detail) => detail.message),
-    });
-  }
+  return next(
+    new ApiError(
+      error.details.map((detail) => detail.message).join(", "),
+      400
+    )
+  );
+}
   req.body = value;
   next();
 };

@@ -1,24 +1,28 @@
 // Import mongoose
 import mongoose from 'mongoose';
 // Create wishlist schema
-const wishlistSchema = new mongoose.Schema({
-    // User reference
+const wishlistSchema = new mongoose.Schema(
+  {
     user: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: 'User',
-        required: true,
-        unique: true
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+      unique: true,
     },
-    // Products reference
-    products: [{
+    products: [
+      {
         type: mongoose.Schema.Types.ObjectId,
-        ref: 'Product'
-    }]
+        ref: 'Product',
+      },
+    ],
+  },
+  { timestamps: true }
+);
 
-});
-// Populate products before find queries
 wishlistSchema.pre(/^find/, function () {
+  if (!this.getOptions?.().skipPopulate) {
     this.populate('products');
+  }
 });
 // Create wishlist model
 const Wishlist = mongoose.model('Wishlist', wishlistSchema);

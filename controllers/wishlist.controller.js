@@ -63,26 +63,41 @@ export const addProductToWishlist = asyncHandler(async (req, res) => {
     throw new ApiError('Product not found or unavailable', 404);
   }
 
-  let wishlist = await Wishlist.findOne({
-    user: req.user._id,
+  const existingWishlist = await Wishlist.findOne({ user: req.user._id }).setOptions({
+    skipPopulate: true,
   });
 
-  if (!wishlist) {
-    wishlist = await Wishlist.create({
-      user: req.user._id,
-      products: [product._id],
-    });
-  } else {
-    const isProductExists = wishlist.products.some(
+  if (existingWishlist) {
+    const alreadyExists = existingWishlist.products.some(
       (item) => resolveProductId(item) === product._id.toString()
     );
-
-    if (isProductExists) {
+    if (alreadyExists) {
       throw new ApiError('Product already exists in wishlist', 400);
     }
+  }
 
-    wishlist.products.push(product._id);
-    await wishlist.save();
+  let wishlist;
+  try {
+    wishlist = await Wishlist.findOneAndUpdate(
+      {
+        user: req.user._id,
+        products: { $ne: product._id },
+      },
+      {
+        $addToSet: { products: product._id },
+        $setOnInsert: { user: req.user._id },
+      },
+      {
+        new: true,
+        upsert: true,
+        runValidators: true,
+      }
+    );
+  } catch (error) {
+    if (error?.code === 11000 || error?.cause?.code === 11000) {
+      throw new ApiError('Product already exists in wishlist', 400);
+    }
+    throw error;
   }
 
   await wishlist.populate('products');
@@ -144,12 +159,19 @@ export const clearWishlist = asyncHandler(async (req, res) => {
     throw new ApiError('Wishlist not found', 404);
   }
 
-  wishlist.products = [];
-  await wishlist.save();
+  const updated = await Wishlist.findOneAndUpdate(
+    { user: req.user._id },
+    { $set: { products: [] } },
+    {
+      returnDocument: 'after',
+      new: true,
+      setOptions: { skipPopulate: true },
+    }
+  );
 
   return res.status(200).json({
     success: true,
     message: 'Wishlist cleared successfully',
-    data: wishlist,
+    data: updated,
   });
 });

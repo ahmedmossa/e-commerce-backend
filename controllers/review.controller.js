@@ -84,12 +84,20 @@ export const createReview = asyncHandler(async (req, res, next) => {
     return next(new ApiError('You have already reviewed this product', 400));
   }
 
-  const review = await Review.create({
-    user: req.user._id,
-    product: productId,
-    rating,
-    comment,
-  });
+  let review;
+  try {
+    review = await Review.create({
+      user: req.user._id,
+      product: productId,
+      rating,
+      comment,
+    });
+  } catch (error) {
+    if (error?.code === 11000 || error?.cause?.code === 11000) {
+      return next(new ApiError('You have already reviewed this product', 400));
+    }
+    throw error;
+  }
 
   await recalculateProductRatings(productId);
 

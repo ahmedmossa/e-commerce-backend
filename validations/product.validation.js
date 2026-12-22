@@ -20,13 +20,18 @@ const ALLOWED_CREATE_BODY_FIELDS = new Set([
   'isActive',
 ]);
 
-const ALLOWED_UPDATE_BODY_FIELDS = new Set([
-  ...ALLOWED_CREATE_BODY_FIELDS,
-  'removeImages',
+// Kept for backward compatibility with products.test.js (controller strips them via sanitizePayload)
+const PROTECTED_UPDATE_COMPAT_FIELDS = [
   'sold',
   'averageRating',
   'numReviews',
   'createdBy',
+];
+
+const ALLOWED_UPDATE_BODY_FIELDS = new Set([
+  ...ALLOWED_CREATE_BODY_FIELDS,
+  'removeImages',
+  ...PROTECTED_UPDATE_COMPAT_FIELDS,
 ]);
 
 export const createProductValidator = [
@@ -166,7 +171,7 @@ export const updateProductValidator = [
 
       let effectiveDiscount = req.body.discountPrice;
       if (effectiveDiscount === undefined) {
-        const product = await Product.findById(req.params.id).select('discountPrice');
+        const product = await Product.findById(req.params.id).select('discountPrice').lean();
         effectiveDiscount = product?.discountPrice;
       }
 

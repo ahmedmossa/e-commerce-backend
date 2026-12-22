@@ -11,6 +11,18 @@ import { body } from "express-validator";
 import { validateCartRequest } from "./cart.validation.js";
 
 export const applyCouponValidator = [
+  body().custom((_, { req }) => {
+    const unknownKeys = Object.keys(req.body || {}).filter(
+      (key) => key !== "code"
+    );
+    if (unknownKeys.length > 0) {
+      throw new Error(
+        `Unknown fields are not allowed: ${unknownKeys.join(", ")}`
+      );
+    }
+    return true;
+  }),
+
   body("code")
     .isString()
     .withMessage("Coupon code must be a string")
