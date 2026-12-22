@@ -17,7 +17,7 @@ import {
   updateUserRoleValidator,
   getOrdersQueryValidator,
   updateOrderStatusValidator,
-    paginationQueryValidator,
+  paginationQueryValidator,
 } from '../validations/admin.validation.js';
 
 import {
