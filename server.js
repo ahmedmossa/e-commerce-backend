@@ -1,35 +1,49 @@
 /**
- * ============================================================================
- * File: server.js
- * Track: Track 01 - Infrastructure & Core Setup
- * Owner: Ahmed Ibrahim Mossa (Team Leader)
- * Description: Application entry point responsible for loading environment
- *              variables, establishing MongoDB Atlas connection via connectDB(),
- *              starting the HTTP server only after connection succeeds, and
- *              handling graceful shutdown and fatal process errors.
- * ============================================================================
+- ============================================================================
+- File: server.js
+- Track: Track 01 - Infrastructure & Core Setup
+- Owner: Ahmed Ibrahim Mossa (Team Leader)
+- Description: Application entry point supporting local/traditional Node.js
+-              server startup (with graceful shutdown) and Vercel Serverless
+-              execution with cached MongoDB connection initialization.
+- ============================================================================
  */
 
 import 'dotenv/config';
-import connectDB from './config/db.js';
+import { ensureDatabaseConnected, disconnectDB } from './config/db.js';
 import app from './index.js';
 
 const parsedPort = Number(process.env.PORT);
 const PORT =
   Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : 5000;
 const ENV = process.env.NODE_ENV || 'development';
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const SHUTDOWN_TIMEOUT_MS = 10000;
 
 let httpServer = null;
 let isShuttingDown = false;
 
 /**
- * Gracefully closes the HTTP server before terminating the Node.js process.
- * @param {number} exitCode
- * @param {string} reason
- * @param {unknown} [err]
+- Gracefully closes the HTTP server before terminating the Node.js process.
+- @param {number} exitCode
  */
+const finalizeExit = async (exitCode) => {
+  try {
+    await disconnectDB();
+  } catch (dbErr) {
+    console.error('Error while disconnecting from MongoDB:', dbErr);
+  }
+  process.exit(exitCode);
+};
+
 const shutdown = (exitCode, reason, err) => {
+  if (IS_VERCEL) {
+    if (err !== undefined) {
+      console.error(`${reason}:`, err);
+    }
+    return;
+  }
+
   if (isShuttingDown) return;
   isShuttingDown = true;
 
@@ -40,13 +54,13 @@ const shutdown = (exitCode, reason, err) => {
   }
 
   if (!httpServer) {
-    process.exit(exitCode);
+    void finalizeExit(exitCode);
     return;
   }
 
   const forceExitTimer = setTimeout(() => {
     console.error('Forced shutdown after graceful timeout elapsed.');
-    process.exit(exitCode);
+    void finalizeExit(exitCode);
   }, SHUTDOWN_TIMEOUT_MS);
 
   forceExitTimer.unref();
@@ -56,32 +70,38 @@ const shutdown = (exitCode, reason, err) => {
     if (closeErr) {
       console.error('Error while closing HTTP server:', closeErr);
     }
-    process.exit(exitCode);
+    void finalizeExit(exitCode);
   });
 };
 
-process.on('uncaughtException', (err) => {
-  shutdown(1, 'UNCAUGHT EXCEPTION - Shutting down', err);
-});
+if (!IS_VERCEL) {
+  process.on('uncaughtException', (err) => {
+    shutdown(1, 'UNCAUGHT EXCEPTION - Shutting down', err);
+  });
 
-process.on('unhandledRejection', (reason) => {
-  shutdown(1, 'UNHANDLED REJECTION - Shutting down', reason);
-});
+  process.on('unhandledRejection', (reason) => {
+    shutdown(1, 'UNHANDLED REJECTION - Shutting down', reason);
+  });
 
-process.on('SIGTERM', () => {
-  shutdown(0, 'SIGTERM received - Shutting down gracefully');
-});
+  process.on('SIGTERM', () => {
+    shutdown(0, 'SIGTERM received - Shutting down gracefully');
+  });
 
-process.on('SIGINT', () => {
-  shutdown(0, 'SIGINT received - Shutting down gracefully');
-});
+  process.on('SIGINT', () => {
+    shutdown(0, 'SIGINT received - Shutting down gracefully');
+  });
+}
 
 /**
- * Connects to the database first, then binds the HTTP server to PORT.
- * @returns {Promise<import('http').Server>}
+- Connects to the database first, then binds the HTTP server to PORT.
+- @returns {Promise<import('http').Server | null>}
  */
 const startServer = async () => {
-  await connectDB();
+  await ensureDatabaseConnected();
+
+  if (IS_VERCEL) {
+    return null;
+  }
 
   const server = app.listen(PORT, () => {
     console.log(`Server running in ${ENV} mode on port ${PORT}`);
@@ -94,10 +114,19 @@ const startServer = async () => {
   return server;
 };
 
-startServer()
-  .then((server) => {
-    httpServer = server;
-  })
-  .catch((error) => {
-    shutdown(1, 'Failed to start server', error);
+if (!IS_VERCEL) {
+  startServer()
+    .then((server) => {
+      httpServer = server;
+    })
+    .catch((error) => {
+      shutdown(1, 'Failed to start server', error);
+    });
+} else {
+  // Warm up DB connection during cold start on Vercel
+  void ensureDatabaseConnected().catch((err) => {
+    console.error('Vercel initial DB connection warning:', err?.message || err);
   });
+}
+
+export default app;

@@ -1,20 +1,21 @@
 /**
- * ============================================================================
- * File: config/db.js
- * Track: Track 01 - Infrastructure & Core Setup
- * Owner: Ahmed Ibrahim Mossa (Team Leader)
- * Description: MongoDB Atlas connection module using Mongoose ODM with
- *              connection lifecycle event logging, safe error propagation to
- *              the server entry point, and clean disconnect support.
- * ============================================================================
+- ============================================================================
+- File: config/db.js
+- Track: Track 01 - Infrastructure & Core Setup
+- Owner: Ahmed Ibrahim Mossa (Team Leader)
+- Description: MongoDB Atlas connection module using Mongoose ODM with
+-              connection lifecycle event logging, safe error propagation to
+-              the server entry point, and clean disconnect support.
+- ============================================================================
  */
 
 import mongoose from 'mongoose';
 
 let listenersRegistered = false;
+let dbConnectionPromise = null;
 
 /**
- * Registers Mongoose connection lifecycle event listeners once.
+- Registers Mongoose connection lifecycle event listeners once.
  */
 const registerConnectionEvents = () => {
   if (listenersRegistered) return;
@@ -38,10 +39,10 @@ const registerConnectionEvents = () => {
 };
 
 /**
- * Connects to MongoDB using the MONGO_URI environment variable.
- * Throws a descriptive error on failure so the caller (e.g., server.js)
- * can execute graceful shutdown and exit cleanly.
- * @returns {Promise<import('mongoose').Mongoose>}
+- Connects to MongoDB using the MONGO_URI environment variable.
+- Throws a descriptive error on failure so the caller (e.g., server.js)
+- can execute graceful shutdown and exit cleanly.
+- @returns {Promise<import('mongoose').Mongoose>}
  */
 const connectDB = async () => {
   const uri = process.env.MONGO_URI;
@@ -51,6 +52,10 @@ const connectDB = async () => {
   }
 
   registerConnectionEvents();
+
+  if (mongoose.connection.readyState === 1 || mongoose.connection.readyState === 2) {
+    return mongoose;
+  }
 
   try {
     const conn = await mongoose.connect(uri.trim());
@@ -63,10 +68,25 @@ const connectDB = async () => {
 };
 
 /**
- * Closes the active Mongoose connection cleanly when needed (e.g., tests/shutdown).
- * @returns {Promise<void>}
+- Ensures MongoDB is connected once per process/warm container.
+- @returns {Promise<import('mongoose').Mongoose>}
+ */
+export const ensureDatabaseConnected = async () => {
+  if (!dbConnectionPromise) {
+    dbConnectionPromise = connectDB().catch((err) => {
+      dbConnectionPromise = null;
+      throw err;
+    });
+  }
+  return dbConnectionPromise;
+};
+
+/**
+- Closes the active Mongoose connection cleanly when needed (e.g., tests/shutdown).
+- @returns {Promise<void>}
  */
 export const disconnectDB = async () => {
+  dbConnectionPromise = null;
   if (mongoose.connection.readyState !== 0) {
     await mongoose.connection.close();
   }

@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a reproducible API bug, validation issue, or contract mismatch
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: track
+    attributes:
+      label: Affected Engineering Track
+      options:
+        - Track 01 - Infrastructure & Core Setup
+        - Track 02 - Authentication & OTP
+        - Track 03 - User Profiles & Addresses
+        - Track 04 - Media, Categories & Brands
+        - Track 05 - Products & Reviews
+        - Track 06 - Shopping Cart & Coupons
+        - Track 07 - Wishlist
+        - Track 08 - Orders Lifecycle
+        - Track 09 - Stripe Payments & Webhooks
+        - Track 10 - Admin Dashboard & Oversight
+        - Track 11 - QA & Integration Tests
+    validations:
+      required: true
+  - type: input
+    id: endpoint
+    attributes:
+      label: Endpoint & HTTP Method
+      placeholder: "e.g., POST /orders or PATCH /users/profile"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Steps to Reproduce & Expected vs. Actual Behavior
+      placeholder: "Provide request payload, status code received, and expected response..."
+    validations:
+      required: true

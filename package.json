@@ -1,7 +1,7 @@
 {
   "name": "ecommerce-api",
-  "version": "1.0.0",
-  "description": "Production-ready E-Commerce Backend API for Core Team 6",
+  "version": "1.2.1",
+  "description": "Track 01 - Infrastructure & Core Setup | E-Commerce Backend API for Core Team 6 (Owner: Ahmed Ibrahim Mossa)",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -14,8 +14,8 @@
     "url": "git+https://github.com/ahmedmossa/e-commerce-backend.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Ahmed Ibrahim Mossa (Core Team 6)",
+  "license": "MIT",
   "bugs": {
     "url": "https://github.com/ahmedmossa/e-commerce-backend/issues"
   },
@@ -35,8 +35,9 @@
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "nodemailer": "^10.3.1",
+    "sharp": "^0.35.6",
+    "slugify": "^1.6.9",
     "stripe": "^23.1.0",
-    "test": "^3.3.0",
     "validator": "^13.15.35"
   },
   "devDependencies": {

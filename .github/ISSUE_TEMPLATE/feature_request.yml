@@ -1,0 +1,30 @@
+name: Feature Request
+description: Propose an API enhancement, performance improvement, or documentation update
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: track
+    attributes:
+      label: Target Track
+      options:
+        - Track 01 - Infrastructure & Core Setup
+        - Track 02 - Authentication & OTP
+        - Track 03 - User Profiles & Addresses
+        - Track 04 - Media, Categories & Brands
+        - Track 05 - Products & Reviews
+        - Track 06 - Shopping Cart & Coupons
+        - Track 07 - Wishlist
+        - Track 08 - Orders Lifecycle
+        - Track 09 - Stripe Payments & Webhooks
+        - Track 10 - Admin Dashboard & Oversight
+        - Track 11 - QA & Integration Tests
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Enhancement & Acceptance Criteria
+      placeholder: "Describe the endpoint/schema change, edge cases, and test coverage needed..."
+    validations:
+      required: true
