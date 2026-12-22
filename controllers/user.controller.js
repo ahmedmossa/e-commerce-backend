@@ -98,6 +98,7 @@ const sanitizeUser = (user) => ({
   isVerified: Boolean(user.isVerified),
   addresses: user.addresses ?? [],
   createdAt: user.createdAt,
+  updatedAt: user.updatedAt,
 });
 
 /**
@@ -148,7 +149,7 @@ const normalizeDefaultAddress = async (userId) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Profile Endpoints
+// 1. Profile Endpoints
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -181,6 +182,9 @@ export const updateProfile = asyncHandler(async (req, res) => {
   const userId = resolveUserId(req);
   const updates = pickAllowedFields(req.body, ALLOWED_PROFILE_FIELDS);
 
+  if (updates.avatar === '') updates.avatar = null;
+  if (updates.phone === '') updates.phone = null;
+
   if (Object.keys(updates).length === 0) {
     throw new ApiError('At least one valid profile field must be provided', 400);
   }
@@ -203,7 +207,7 @@ export const updateProfile = asyncHandler(async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Address Book Endpoints
+// 2. Address Book Endpoints
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
@@ -231,8 +235,6 @@ export const getAddresses = asyncHandler(async (req, res) => {
 
 /**
  * Adds a new shipping address to the authenticated user's address book.
- * Automatically sets the first address as default, or promotes the new address
- * when `isDefault: true` is requested.
  * Route: POST /users/addresses
  *
  * @type {import('express').RequestHandler}
@@ -252,25 +254,25 @@ export const addAddress = asyncHandler(async (req, res) => {
   }
 
   const makeDefault = payload.isDefault === true || currentAddresses.length === 0;
+  const newAddress = { ...payload, isDefault: makeDefault };
 
-  if (makeDefault && currentAddresses.length > 0) {
-    await User.updateOne(
-      { _id: userId },
-      { $set: { 'addresses.$[].isDefault': false } }
-    );
+  if (makeDefault) {
+    user.addresses.forEach((addr) => {
+      addr.isDefault = false;
+    });
   }
 
-  const updatedUser = await User.findByIdAndUpdate(
-    userId,
-    { $push: { addresses: { ...payload, isDefault: makeDefault } } },
-    { returnDocument: 'after', runValidators: true }
-  ).select('addresses');
+  user.addresses.push(newAddress);
+  await user.save();
 
-  if (!updatedUser) {
-    throw new ApiError('User not found', 404);
-  }
+  const addedSubdoc = user.addresses[user.addresses.length - 1];
+  const addedId = addedSubdoc?._id ? String(addedSubdoc._id) : null;
 
-  const createdAddress = updatedUser.addresses[updatedUser.addresses.length - 1];
+  const normalizedAddresses = await normalizeDefaultAddress(userId);
+  const createdAddress =
+    (addedId &&
+      normalizedAddresses.find((addr) => String(addr._id) === addedId)) ||
+    normalizedAddresses[normalizedAddresses.length - 1];
 
   res.status(201).json({
     success: true,
@@ -278,7 +280,6 @@ export const addAddress = asyncHandler(async (req, res) => {
     data: createdAddress,
   });
 });
-
 /**
  * Updates an existing shipping address belonging to the authenticated user.
  * Route: PATCH /users/addresses/:addressId
@@ -301,31 +302,22 @@ export const updateAddress = asyncHandler(async (req, res) => {
     throw new ApiError('User not found', 404);
   }
 
-  if (!user.addresses.id(addressId)) {
+  const targetAddress = user.addresses.id(addressId);
+  if (!targetAddress) {
     throw new ApiError('Address not found', 404);
   }
 
   if (updates.isDefault === true) {
-    await User.updateOne(
-      { _id: userId },
-      { $set: { 'addresses.$[].isDefault': false } }
-    );
+    user.addresses.forEach((addr) => {
+      addr.isDefault = String(addr._id) === String(addressId);
+    });
   }
 
-  const setPayload = {};
   for (const [key, value] of Object.entries(updates)) {
-    setPayload[`addresses.$.${key}`] = value;
+    targetAddress[key] = value;
   }
 
-  const updatedUser = await User.findOneAndUpdate(
-    { _id: userId, 'addresses._id': addressId },
-    { $set: setPayload },
-    { returnDocument: 'after', runValidators: true }
-  ).select('addresses');
-
-  if (!updatedUser) {
-    throw new ApiError('Address not found', 404);
-  }
+  await user.save();
 
   const normalizedAddresses = await normalizeDefaultAddress(userId);
   const updatedAddress = normalizedAddresses.find(
@@ -386,7 +378,7 @@ export const deleteAddress = asyncHandler(async (req, res) => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Users Management Endpoints (Documented `/users` Contract)
+// 3. Users Management Endpoints (Documented `/users` Contract)
 // ─────────────────────────────────────────────────────────────────────────────
 
 /**
