@@ -16,6 +16,7 @@ import Order, {
 import Cart from "../models/Cart.model.js";
 import Product from "../models/Product.model.js";
 import ApiError from "../utils/apiError.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
 const round2 = (value) => Number(Number(value).toFixed(2));
 
@@ -206,6 +207,9 @@ const groupQuantitiesByProduct = (items) => {
 };
 
 const restoreOrderStock = async (order, session) => {
+  if (order.stockRestored) {
+    return;
+  }
   const groupedItems = groupQuantitiesByProduct(order.items || []);
   for (const item of groupedItems) {
     const result = await Product.updateOne(
@@ -220,9 +224,10 @@ const restoreOrderStock = async (order, session) => {
       );
     }
   }
+  order.stockRestored = true;
 };
 
-export const createOrder = async (req, res) => {
+export const createOrder = asyncHandler(async (req, res) => {
   try {
     const createdOrder = await runOrderTransaction(async (session) => {
       const cartQuery = Cart.findOne({ user: req.user._id }).populate(
@@ -235,11 +240,20 @@ export const createOrder = async (req, res) => {
         throw new ApiError("Your cart is empty", 400);
       }
       const items = buildOrderItems(cart.items);
-      const subtotal = items.reduce(
-        (sum, item) => sum + item.price * item.quantity,
-        0
+      const subtotal = round2(
+        items.reduce((sum, item) => sum + item.price * item.quantity, 0)
       );
-      const discount = Number(cart.discountAmount ?? 0);
+
+      let discount = Number(cart.discountAmount ?? 0);
+      if (cart.coupon?.code) {
+        if (cart.coupon.discountType === "percentage") {
+          discount = round2((subtotal * Number(cart.coupon.discountValue || 0)) / 100);
+        } else if (cart.coupon.discountType === "fixed") {
+          discount = round2(Number(cart.coupon.discountValue || 0));
+        }
+      }
+      discount = Math.min(Math.max(round2(discount), 0), subtotal);
+
       const prices = calculateOrderPrices(subtotal, discount);
       const paymentMethod = req.body.paymentMethod || "cash";
       if (!PaymentMethods.includes(paymentMethod)) {
@@ -248,6 +262,18 @@ export const createOrder = async (req, res) => {
       if (!req.body.shippingAddress) {
         throw new ApiError("Shipping address is required", 400);
       }
+      const groupedItems = groupQuantitiesByProduct(items);
+      for (const item of groupedItems) {
+        const updatedProduct = await Product.findOneAndUpdate(
+          { _id: item.product, isActive: true },
+          { $inc: { sold: item.quantity } },
+          { returnDocument: "after", ...sessionOpts(session) }
+        );
+        if (!updatedProduct) {
+          throw new ApiError(`Product unavailable: ${item.name}`, 400);
+        }
+      }
+
       const [order] = await Order.create(
         [
           {
@@ -262,9 +288,11 @@ export const createOrder = async (req, res) => {
         ],
         sessionOpts(session)
       );
+
       cart.items = [];
       cart.coupon = undefined;
       await cart.save(sessionOpts(session));
+
       return order;
     });
 
@@ -276,7 +304,7 @@ export const createOrder = async (req, res) => {
   } catch (error) {
     return handleErrorResponse(res, error);
   }
-};
+});
 
 export const getMyOrders = async (req, res) => {
   try {
@@ -465,7 +493,7 @@ export const adminUpdateOrderStatus = async (req, res) => {
         }
         if (newStatus !== oldStatus) {
           order.status = newStatus;
-          if (newStatus === "cancelled") {
+          if (newStatus === "cancelled" && !order.stockRestored) {
             order.cancelledAt = new Date();
             await restoreOrderStock(order, session);
           }
