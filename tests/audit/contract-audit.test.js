@@ -87,6 +87,7 @@ const DOCUMENTED_MODELS = {
     'cancelledAt',
     'customerNote',
     'adminNote',
+    'stockRestored',
   ],
 PaymentLog: [
   'user',

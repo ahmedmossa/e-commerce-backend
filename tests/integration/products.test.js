@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import request from 'supertest';
 import mongoose from 'mongoose';
-import connectDB from '../../config/db.js';
+import connectDB, { disconnectDB } from '../../config/db.js';
 import { clearDatabase } from '../helpers/db.helper.js';
 import { createAuthenticatedUser } from '../helpers/auth.helper.js';
 
@@ -59,6 +59,14 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
     uploadToCloudinaryMock.mockReset();
   });
 
+  afterAll(async () => {
+    if (typeof disconnectDB === 'function') {
+      await disconnectDB();
+    } else if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close();
+    }
+  });
+
   test('GET /products & GET /products/search & GET /products/:id -> public read, filtering & active search', async () => {
     const { category, brand } = await createCatalogPrerequisites();
     const { user: admin } = await createAuthenticatedUser({ role: 'admin' });
@@ -113,6 +121,44 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
     expect(notFoundRes.status).toBe(404);
   });
 
+  test('POST /products -> rejects spoofed image content (400) and non-existent category reference (404)', async () => {
+    const { token: adminToken } = await createAuthenticatedUser({ role: 'admin' });
+    const fakeCategoryId = new mongoose.Types.ObjectId().toString();
+
+    const spoofedRes = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', 'Spoofed Product')
+      .field('description', 'Spoofed binary content should be rejected')
+      .field('price', '1000')
+      .field('stock', '5')
+      .field('category', fakeCategoryId)
+      .attach('imageCover', Buffer.from('not-a-real-png'), {
+        filename: 'fake.png',
+        contentType: 'image/png',
+      });
+
+    expect(spoofedRes.status).toBe(400);
+    expect(spoofedRes.body.success).toBe(false);
+
+    uploadToCloudinaryMock.mockResolvedValueOnce({
+      url: 'https://res.cloudinary.com/demo/image/upload/v1/products/covers/temp.png',
+      public_id: 'products/covers/temp',
+    });
+
+    const missingCategoryRes = await request(app)
+      .post('/products')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .field('name', 'Orphan Ref Product')
+      .field('description', 'Should fail if category does not exist')
+      .field('price', '1000')
+      .field('stock', '5')
+      .field('category', fakeCategoryId)
+      .attach('imageCover', PNG_BUFFER, 'cover.png');
+
+    expect([400, 404]).toContain(missingCategoryRes.status);
+  });
+
   test('POST /products, PUT /products/update/:id, DELETE /products/:id -> multipart uploads, image cleanup, guards & slug sync', async () => {
     const { category, brand } = await createCatalogPrerequisites();
     const { token: customerToken } = await createAuthenticatedUser({ role: 'customer' });
@@ -145,7 +191,6 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
       });
     expect(unknownFieldRes.status).toBe(400);
 
-    // Multipart upload with real cover + gallery image buffers
     uploadToCloudinaryMock
       .mockResolvedValueOnce({
         url: 'https://res.cloudinary.com/demo/image/upload/v1/products/covers/tv-cover.png',
@@ -177,14 +222,12 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
     expect(createRes.body.data.tags).toEqual(['tv', '4k', 'hdr']);
     expect(createRes.body.data.images).toHaveLength(1);
 
-    // Reject discountPrice >= current price on update (400)
     const invalidDiscountRes = await request(app)
       .put(`/products/update/${productId}`)
       .set('Authorization', `Bearer ${adminToken}`)
       .send({ discountPrice: 13000 });
     expect(invalidDiscountRes.status).toBe(400);
 
-    // Update name, remove gallery image, replace cover image & block protected fields
     uploadToCloudinaryMock.mockResolvedValueOnce({
       url: 'https://res.cloudinary.com/demo/image/upload/v2/products/covers/tv-cover-v2.png',
       public_id: 'products/covers/tv-cover-v2',
@@ -262,13 +305,11 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
     expect(createReviewRes.status).toBe(201);
     const reviewId = createReviewRes.body.data._id;
 
-    // Review accessed under wrong productId -> 404
     const mismatchRes = await request(app).get(
       `/products/${otherProduct._id}/reviews/${reviewId}`
     );
     expect(mismatchRes.status).toBe(404);
 
-    // Duplicate review by same user -> 400
     const dupReviewRes = await request(app)
       .post(`/products/${product._id}/reviews`)
       .set('Authorization', `Bearer ${userAToken}`)
@@ -278,14 +319,12 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
       });
     expect(dupReviewRes.status).toBe(400);
 
-    // Non-owner update -> 403
     const forbiddenPatchRes = await request(app)
       .patch(`/products/${product._id}/reviews/${reviewId}`)
       .set('Authorization', `Bearer ${userBToken}`)
       .send({ rating: 1 });
     expect(forbiddenPatchRes.status).toBe(403);
 
-    // Owner update -> 200 + rating recalculated
     const patchReviewRes = await request(app)
       .patch(`/products/${product._id}/reviews/${reviewId}`)
       .set('Authorization', `Bearer ${userAToken}`)
@@ -296,7 +335,6 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
     expect(updatedProduct.numReviews).toBe(1);
     expect(updatedProduct.averageRating).toBe(3);
 
-    // Second user adds review -> averageRating becomes (3 + 5) / 2 = 4
     const secondReviewRes = await request(app)
       .post(`/products/${product._id}/reviews`)
       .set('Authorization', `Bearer ${userBToken}`)
@@ -308,7 +346,6 @@ describe('Products & Reviews Integration Endpoints (/products)', () => {
     expect(updatedProduct.numReviews).toBe(2);
     expect(updatedProduct.averageRating).toBe(4);
 
-    // Owner deletes own review -> 200 + averageRating recalculates to 3
     const ownerDeleteRes = await request(app)
       .delete(`/products/${product._id}/reviews/${secondReviewId}`)
       .set('Authorization', `Bearer ${userBToken}`);
